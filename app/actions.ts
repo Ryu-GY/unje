@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { auth, signIn, signOut } from "@/lib/auth";
-import { createMeeting, joinMeeting } from "@/lib/meetings";
+import { createMeeting, deleteMeeting, joinMeeting, leaveMeeting } from "@/lib/meetings";
 
 export type FormState = { error: string } | undefined;
 
@@ -38,4 +38,20 @@ export async function joinMeetingAction(meetingId: string, _prev: FormState, for
   const result = await joinMeeting({ meetingId, userId, displayName: String(form.get("displayName") ?? "") });
   if (!result.ok) return { error: result.error };
   redirect(`/m/${meetingId}`);
+}
+
+export async function deleteMeetingAction(meetingId: string): Promise<FormState> {
+  const userId = (await auth())?.user?.id;
+  if (!userId) return { error: "로그인이 풀렸어요. 다시 로그인해 주세요." };
+  const result = await deleteMeeting(meetingId, userId);
+  if (!result.ok) return { error: result.error };
+  redirect("/");
+}
+
+export async function leaveMeetingAction(meetingId: string): Promise<FormState> {
+  const userId = (await auth())?.user?.id;
+  if (!userId) return { error: "로그인이 풀렸어요. 다시 로그인해 주세요." };
+  const result = await leaveMeeting(meetingId, userId);
+  if (!result.ok) return { error: result.error };
+  redirect("/");
 }

@@ -55,7 +55,9 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
           />
         </label>
       </div>
-      <p className="-mt-1 text-xs text-muted">기간은 최대 {MAX_DAYS}일까지 잡을 수 있어요.</p>
+      <p className="-mt-1 text-xs leading-relaxed text-muted">
+        기간은 최대 {MAX_DAYS}일까지 잡을 수 있어요. 모임은 종료일에서 30일이 지나면 자동으로 지워져요.
+      </p>
 
       <label className="flex flex-col gap-1 text-sm font-semibold">
         이 모임에서 쓸 내 이름

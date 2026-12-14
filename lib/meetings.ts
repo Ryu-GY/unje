@@ -176,3 +176,24 @@ export async function isMember(meetingIdValue: string, userId: string) {
     .limit(1);
   return !!row;
 }
+
+/** 모임을 지운다. 방장만. 참여자·일정·투표는 외래 키로 함께 지워진다. */
+export async function deleteMeeting(id: string, userId: string): Promise<Result<null>> {
+  const db = getDb();
+  const deleted = await db
+    .delete(meetings)
+    .where(and(eq(meetings.id, id), eq(meetings.hostUserId, userId)))
+    .returning({ id: meetings.id });
+  if (deleted.length === 0) return { ok: false, error: "방장만 모임을 지울 수 있어요." };
+  return { ok: true, value: null };
+}
+
+/** 모임에서 나간다. 내 일정과 투표도 함께 지워진다. 방장은 나갈 수 없고 모임을 지워야 한다. */
+export async function leaveMeeting(id: string, userId: string): Promise<Result<null>> {
+  const db = getDb();
+  const [m] = await db.select({ host: meetings.hostUserId }).from(meetings).where(eq(meetings.id, id)).limit(1);
+  if (!m) return { ok: false, error: "모임을 찾을 수 없어요." };
+  if (m.host === userId) return { ok: false, error: "방장은 나갈 수 없어요. 모임을 지워 주세요." };
+  await db.delete(participants).where(and(eq(participants.meetingId, id), eq(participants.userId, userId)));
+  return { ok: true, value: null };
+}

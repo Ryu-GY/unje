@@ -7,6 +7,7 @@ import { pickWinner } from "@/lib/confirm";
 import type { MeetingView } from "@/lib/meeting-view";
 import { CalendarTab } from "./calendar-tab";
 import { MyScheduleTab } from "./my-schedule-tab";
+import { MeetingMenu } from "./meeting-menu";
 import { ShareButton } from "./share-button";
 import { VoteTab } from "./vote-tab";
 
@@ -126,14 +127,14 @@ export function MeetingScreen({
             {range} · {m.people.length}명 참여
           </p>
         </div>
-        {!demo && <ShareButton meetingId={m.id} name={m.name} />}
+        {!demo && <MeetingMenu meetingId={m.id} name={m.name} isHost={m.meId === m.hostId} />}
       </header>
 
-      {!demo && (justCreated || m.people.length === 1) && (
+      {!demo && m.people.length === 1 && (
         <section className="flex flex-col gap-2 rounded-3xl bg-peach p-4">
-          <p className="font-display text-lg">모임을 만들었어요!</p>
+          <p className="font-display text-lg">{justCreated ? "모임을 만들었어요!" : "아직 나 혼자예요"}</p>
           <p className="text-sm text-[#6B4F3A]">친구들에게 링크를 보내면 카카오로 로그인하고 바로 들어와요.</p>
-          <ShareButton meetingId={m.id} name={m.name} big />
+          <ShareButton meetingId={m.id} name={m.name} />
         </section>
       )}
 
