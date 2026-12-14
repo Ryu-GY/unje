@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { createMeetingAction } from "@/app/actions";
-import { eachDay, endOfNextMonth, monthBounds, nextMonths } from "@/lib/dates";
+import { addDays, eachDay, endOfNextMonth, monthBounds, nextMonths } from "@/lib/dates";
 import { DISPLAY_NAME_MAX, MAX_DAYS, NAME_MAX } from "@/lib/meeting-rules";
 
 export function CreateMeetingForm({ today, nickname }: { today: string; nickname: string }) {
@@ -73,10 +73,17 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
             min={today}
             value={start}
             onChange={(e) => {
-              setStart(e.target.value);
-              if (end < e.target.value) setEnd(e.target.value);
+              const next = e.target.value;
+              if (!next) return;
+              setStart(next);
+              // 종료일이 시작일보다 앞이거나 90일을 넘게 되면, 시작 달의 다음 달 말일로 (최대 90일)
+              const limit = addDays(next, MAX_DAYS - 1);
+              if (end < next || end > limit) {
+                const want = endOfNextMonth(next);
+                setEnd(want < limit ? want : limit);
+              }
             }}
-            className="h-12 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring"
+            className="h-12 min-w-0 rounded-xl bg-soft px-2.5 text-[15px] font-normal outline-none focus:ring-2 focus:ring-ring"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -86,8 +93,9 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
             name="endDate"
             required
             min={start}
+            max={addDays(start, MAX_DAYS - 1)}
             value={end}
-            onChange={(e) => setEnd(e.target.value)}
+            onChange={(e) => e.target.value && setEnd(e.target.value)}
             className="h-12 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring"
           />
         </label>

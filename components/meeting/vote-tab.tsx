@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { pickWinner } from "@/lib/confirm";
+import { OpenPollForm, type OpenPollInput } from "./open-poll-form";
 import { todaySeoul } from "@/lib/dates";
 import { dateLabel, SLOT_NAME, type MeetingView } from "@/lib/meeting-view";
 
@@ -20,6 +22,7 @@ export function VoteTab({
   onClose,
   onChangeConfirmed,
   onReopen,
+  onOpenPoll,
 }: {
   meeting: MeetingView;
   isHost: boolean;
@@ -30,8 +33,23 @@ export function VoteTab({
   onClose: () => void;
   onChangeConfirmed: (optionId: string) => void;
   onReopen: () => void;
+  onOpenPoll: (input: OpenPollInput) => Promise<string | null>;
 }) {
   const { poll, people } = m;
+  const [opening, setOpening] = useState(false);
+  if (isHost && (!poll || opening)) {
+    return (
+      <OpenPollForm
+        meeting={m}
+        onOpen={async (input) => {
+          const error = await onOpenPoll(input);
+          if (!error) setOpening(false);
+          return error;
+        }}
+        onCancel={poll ? () => setOpening(false) : undefined}
+      />
+    );
+  }
   if (!poll) {
     return (
       <p className="rounded-3xl bg-white px-4 py-6 text-center text-sm leading-relaxed text-muted">
@@ -188,7 +206,12 @@ export function VoteTab({
           <p className="text-center text-xs text-muted">고른 건 바로 저장돼요. 마감 전까지 언제든 바꿀 수 있어요.</p>
         )}
         {!open && isHost && (
-          <p className="text-center text-xs text-muted">다른 후보를 누르면 그 날로 바꿀 수 있어요. 바꾸면 모두에게 알려요.</p>
+          <p className="text-center text-xs text-muted">다른 후보를 누르면 그 날로 바꿀 수 있어요. 바꾸면 “변경됨”으로 보여요.</p>
+        )}
+        {!open && isHost && !demo && (
+          <button onClick={() => setOpening(true)} className="h-12 rounded-2xl bg-white text-sm font-extrabold">
+            새 투표 열기
+          </button>
         )}
         {!open && demo && (
           <button onClick={onReopen} className="h-12 rounded-2xl bg-white text-sm font-extrabold">

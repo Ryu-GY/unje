@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { splitByDay, type DaySplit, type Slot } from "@/lib/availability";
 import { dateLabel, type MeetingView } from "@/lib/meeting-view";
+import { bestSlot } from "@/lib/poll-rules";
 import { dayNumberColor, MonthGrid } from "./month-grid";
 
 const EMPTY: DaySplit = { amOnly: 0, pmOnly: 0, allDay: 0 };
@@ -11,25 +12,24 @@ function isEveryone(s: DaySplit, n: number) {
   return n > 0 && (s.amOnly + s.allDay === n || s.pmOnly + s.allDay === n);
 }
 
-/** 후보에 넣을 시간대: 오전·오후 중 더 많이 되는 쪽, 같으면 종일. */
-function bestSlot(s: DaySplit): Slot {
-  const am = s.amOnly + s.allDay;
-  const pm = s.pmOnly + s.allDay;
-  return am === pm ? "all_day" : am > pm ? "am" : "pm";
-}
 
 export function CalendarTab({
   meeting: m,
   selected,
   onSelect,
   onAddOption,
+  isHost,
 }: {
   meeting: MeetingView;
   selected: string | null;
   onSelect: (date: string) => void;
   onAddOption: (date: string, slot: Slot) => void;
+  isHost: boolean;
 }) {
   const n = m.people.length;
+  const confirmedDate = m.poll?.confirmed
+    ? m.poll.options.find((o) => o.id === m.poll!.confirmed!.optionId)?.date
+    : undefined;
   const split = useMemo(
     () =>
       splitByDay(
@@ -56,6 +56,7 @@ export function CalendarTab({
           const s = split.get(date) ?? EMPTY;
           const everyone = isEveryone(s, n);
           const isSel = date === selected;
+          const isConfirmed = date === confirmedDate;
           const bars = [
             [s.amOnly, "bg-am"],
             [s.pmOnly, "bg-pm"],
@@ -71,7 +72,9 @@ export function CalendarTab({
               } ${
                 isSel
                   ? "shadow-[0_0_0_2.5px_var(--color-ink)]"
-                  : everyone
+                  : isConfirmed
+                    ? "shadow-[0_0_0_2.5px_var(--color-allday)]"
+                    : everyone
                     ? "shadow-[inset_0_0_0_2px_var(--color-ring)]"
                     : "shadow-[inset_0_0_0_1px_var(--color-line)]"
               }`}
@@ -92,7 +95,13 @@ export function CalendarTab({
       />
 
       {selected ? (
-        <DayDetail meeting={m} date={selected} split={split.get(selected) ?? EMPTY} onAddOption={onAddOption} />
+        <DayDetail
+          meeting={m}
+          date={selected}
+          split={split.get(selected) ?? EMPTY}
+          onAddOption={onAddOption}
+          isHost={isHost}
+        />
       ) : (
         <p className="rounded-3xl bg-white px-4 py-5 text-center text-sm text-muted">
           날짜를 누르면 누가 언제 되는지 보여요.
@@ -116,11 +125,13 @@ function DayDetail({
   date,
   split,
   onAddOption,
+  isHost,
 }: {
   meeting: MeetingView;
   date: string;
   split: DaySplit;
   onAddOption: (date: string, slot: Slot) => void;
+  isHost: boolean;
 }) {
   const n = m.people.length;
   const names = (want: Slot | null) => {
@@ -156,6 +167,7 @@ function DayDetail({
           </div>
         ))}
       </dl>
+      {isHost && m.poll?.status === "open" && (
       <button
         disabled={!canAdd}
         onClick={() => onAddOption(date, bestSlot(split))}
@@ -169,6 +181,7 @@ function DayDetail({
               ? "투표가 끝났어요"
               : "이 날을 투표 후보에 넣기"}
       </button>
+      )}
     </section>
   );
 }

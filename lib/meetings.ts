@@ -7,6 +7,8 @@ import { availability, meetings, participants, pollOptions, polls, votes } from 
 import { meetingId } from "./ids";
 import type { MeetingView } from "./meeting-view";
 import { checkDisplayName, checkMeetingInput, MAX_PEOPLE, pickColor } from "./meeting-rules";
+import { deadlineDate } from "./poll-rules";
+import { finalizeDuePolls } from "./polls";
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -109,7 +111,7 @@ export async function listMyMeetings(userId: string) {
 
 /**
  * 모임 화면 데이터. 참여자가 아니면 "not-member", 없는 모임이면 null.
- * TODO(5단계): 마감이 지난 투표는 여기서 확정한다.
+ * 마감이 지난 투표는 여기서 바로 확정한다 (크론은 하루 한 번이라 늦을 수 있다).
  */
 export async function getMeetingView(id: string, userId: string): Promise<MeetingView | "not-member" | null> {
   const db = getDb();
@@ -123,6 +125,10 @@ export async function getMeetingView(id: string, userId: string): Promise<Meetin
     .orderBy(asc(participants.joinedAt));
   const me = people.find((p) => p.userId === userId);
   if (!me) return "not-member";
+  if (await finalizeDuePolls(id)) {
+    const [fresh] = await db.select().from(meetings).where(eq(meetings.id, id)).limit(1);
+    Object.assign(m, fresh);
+  }
   const host = people.find((p) => p.userId === m.hostUserId);
 
   const ids = people.map((p) => p.id);
@@ -130,7 +136,13 @@ export async function getMeetingView(id: string, userId: string): Promise<Meetin
   const byPerson: MeetingView["availability"] = Object.fromEntries(ids.map((pid) => [pid, {}]));
   for (const r of rows) byPerson[r.participantId][r.date] = r.slot as Slot;
 
-  const [poll] = await db.select().from(polls).where(eq(polls.meetingId, id)).orderBy(desc(polls.deadline)).limit(1);
+  // 열린 투표가 있으면 그것, 없으면 가장 최근에 닫힌 투표
+  const [poll] = await db
+    .select()
+    .from(polls)
+    .where(eq(polls.meetingId, id))
+    .orderBy(sql`${polls.status} = 'open' desc`, sql`${polls.closedAt} desc nulls first`)
+    .limit(1);
   let pollView: MeetingView["poll"] = null;
   if (poll) {
     const options = await db.select().from(pollOptions).where(eq(pollOptions.pollId, poll.id));
@@ -143,7 +155,7 @@ export async function getMeetingView(id: string, userId: string): Promise<Meetin
         : undefined;
     pollView = {
       status: poll.status,
-      deadline: poll.deadline.toISOString().slice(0, 10),
+      deadline: deadlineDate(poll.deadline),
       options: options.map((o) => ({
         id: o.id,
         date: o.date,

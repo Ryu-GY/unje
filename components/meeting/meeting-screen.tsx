@@ -3,13 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { saveAvailabilityAction } from "@/app/actions";
+import {
+  addPollOptionAction,
+  changeConfirmedAction,
+  closePollAction,
+  openPollAction,
+  saveAvailabilityAction,
+  setVoteAction,
+} from "@/app/actions";
 import type { Slot } from "@/lib/availability";
 import { pickWinner } from "@/lib/confirm";
-import type { MeetingView } from "@/lib/meeting-view";
+import { dateLabel, SLOT_NAME, type MeetingView } from "@/lib/meeting-view";
 import { CalendarTab } from "./calendar-tab";
 import { MyScheduleTab } from "./my-schedule-tab";
 import { MeetingMenu } from "./meeting-menu";
+import type { OpenPollInput } from "./open-poll-form";
 import { ShareButton } from "./share-button";
 import { VoteTab } from "./vote-tab";
 
@@ -24,8 +32,9 @@ const TABS: [Tab, string][] = [
 const REFRESH_MS = 5000;
 
 /**
- * 모임 화면. 내 일정은 서버에 저장하고, 화면이 보이는 동안 5초마다 서버에서 다시 받는다.
- * 투표 관련 함수는 아직 화면 안에서만 바꾼다 (5단계에서 서버에 연결).
+ * 모임 화면. 바꾼 내용은 화면에 먼저 보이고(낙관적 반영) 서버에 저장한다.
+ * 실패하면 이유를 보여 주고 서버 데이터로 되돌린다. 화면이 보이는 동안 5초마다 서버에서 다시 받는다.
+ * 예시 모임(demo)은 서버 없이 화면 안에서만 바뀐다.
  */
 export function MeetingScreen({
   initial,
@@ -55,6 +64,17 @@ export function MeetingScreen({
   const [tab, setTab] = useState<Tab>("calendar");
   const [selected, setSelected] = useState<string | null>(null);
   const [viewAsHost, setViewAsHost] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  /** 화면에 먼저 반영하고 서버에 보낸다. 실패하면 오류를 띄우고 서버 데이터로 되돌린다. */
+  async function run(optimistic: (cur: MeetingView) => MeetingView, send: () => Promise<{ error: string } | undefined>) {
+    setActionError(null);
+    setM(optimistic);
+    if (demo) return;
+    const result = await send();
+    if (result?.error) setActionError(result.error);
+    router.refresh();
+  }
   const isHost = demo ? viewAsHost : m.meId === m.hostId;
 
   async function saveMine(map: Record<string, Slot>): Promise<string | null> {
@@ -72,7 +92,8 @@ export function MeetingScreen({
   }
 
   function toggleVote(optionId: string) {
-    setM((cur) => !cur.poll ? cur : ({
+    const on = !m.poll?.options.find((o) => o.id === optionId)?.voters.includes(m.meId);
+    run((cur) => !cur.poll ? cur : ({
       ...cur,
       poll: {
         ...cur.poll,
@@ -87,22 +108,22 @@ export function MeetingScreen({
               },
         ),
       },
-    }));
+    }), () => setVoteAction(m.id, optionId, on));
   }
 
   function addOption(date: string, slot: Slot) {
-    setM((cur) => !cur.poll ? cur : ({
+    run((cur) => !cur.poll ? cur : ({
       ...cur,
       poll: {
         ...cur.poll,
         options: [...cur.poll.options, { id: `o${Date.now()}`, date, slot, voters: [] }],
       },
-    }));
+    }), () => addPollOptionAction(m.id, date, slot));
     setTab("vote");
   }
 
   function closePoll() {
-    setM((cur) => {
+    run((cur) => {
       if (!cur.poll) return cur;
       const win = pickWinner(
         cur.poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length })),
@@ -115,11 +136,11 @@ export function MeetingScreen({
           confirmed: win ? { optionId: win.id, changed: false } : null,
         },
       };
-    });
+    }, () => closePollAction(m.id));
   }
 
   function changeConfirmed(optionId: string) {
-    setM((cur) => {
+    run((cur) => {
       if (!cur.poll) return cur;
       const auto = pickWinner(
         cur.poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length })),
@@ -128,12 +149,34 @@ export function MeetingScreen({
         ...cur,
         poll: { ...cur.poll, status: "confirmed", confirmed: { optionId, changed: optionId !== auto?.id } },
       };
-    });
+    }, () => changeConfirmedAction(m.id, optionId));
+  }
+
+  async function openPoll(input: OpenPollInput): Promise<string | null> {
+    if (!demo) {
+      const result = await openPollAction(m.id, input);
+      if (result?.error) return result.error;
+    }
+    setM((cur) => ({
+      ...cur,
+      poll: {
+        status: "open",
+        deadline: input.deadline,
+        options: input.options.map((o, i) => ({ id: `new${i}`, ...o, voters: [] })),
+        confirmed: null,
+      },
+    }));
+    if (!demo) router.refresh();
+    return null;
   }
 
   function reopen() {
     setM((cur) => (!cur.poll ? cur : { ...cur, poll: { ...cur.poll, status: "open", confirmed: null } }));
   }
+
+  const confirmed = m.poll?.confirmed
+    ? m.poll.options.find((o) => o.id === m.poll!.confirmed!.optionId)
+    : undefined;
 
   const [sy, sm, sd] = m.startDate.split("-").map(Number);
   const [ey, em, ed] = m.endDate.split("-").map(Number);
@@ -159,6 +202,24 @@ export function MeetingScreen({
         </div>
         {!demo && <MeetingMenu meetingId={m.id} name={m.name} isHost={m.meId === m.hostId} />}
       </header>
+
+      {confirmed && (
+        <section className="flex items-center gap-3 rounded-3xl bg-ink px-4 py-3 text-cream">
+          <span className="text-xs font-extrabold text-am">약속 날짜</span>
+          <span className="font-display text-lg">
+            {dateLabel(confirmed.date)} {SLOT_NAME[confirmed.slot]}
+          </span>
+          {m.poll?.confirmed?.changed && (
+            <span className="ml-auto rounded-full bg-am px-2 py-0.5 text-[11px] font-extrabold text-ink">변경됨</span>
+          )}
+        </section>
+      )}
+
+      {actionError && (
+        <p role="alert" className="rounded-2xl bg-[#FFE4D6] px-3 py-2 text-sm font-semibold text-[#C2410C]">
+          {actionError}
+        </p>
+      )}
 
       {!demo && m.people.length === 1 && (
         <section className="flex flex-col gap-2 rounded-3xl bg-peach p-4">
@@ -217,6 +278,7 @@ export function MeetingScreen({
           selected={selected}
           onSelect={setSelected}
           onAddOption={addOption}
+          isHost={isHost}
         />
       )}
       {tab === "mine" && (
@@ -237,6 +299,7 @@ export function MeetingScreen({
           onClose={closePoll}
           onChangeConfirmed={changeConfirmed}
           onReopen={reopen}
+          onOpenPoll={openPoll}
         />
       )}
     </main>

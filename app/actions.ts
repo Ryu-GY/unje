@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { auth, signIn, signOut } from "@/lib/auth";
 import type { Slot } from "@/lib/availability";
 import { createMeeting, deleteMeeting, joinMeeting, leaveMeeting, saveMyAvailability } from "@/lib/meetings";
+import { addPollOption, changeConfirmed, closePollNow, openPoll, setVote } from "@/lib/polls";
 
 export type FormState = { error: string } | undefined;
 
@@ -62,4 +63,34 @@ export async function saveAvailabilityAction(meetingId: string, marks: Record<st
   if (!userId) return { error: "로그인이 풀렸어요. 다시 로그인해 주세요." };
   const result = await saveMyAvailability(meetingId, userId, marks);
   if (!result.ok) return { error: result.error };
+}
+
+async function asUser(run: (userId: string) => Promise<{ ok: true } | { ok: false; error: string }>): Promise<FormState> {
+  const userId = (await auth())?.user?.id;
+  if (!userId) return { error: "로그인이 풀렸어요. 다시 로그인해 주세요." };
+  const result = await run(userId);
+  if (!result.ok) return { error: result.error };
+}
+
+export async function openPollAction(
+  meetingId: string,
+  input: { options: { date: string; slot: Slot }[]; deadline: string },
+) {
+  return asUser((uid) => openPoll(meetingId, uid, input));
+}
+
+export async function addPollOptionAction(meetingId: string, date: string, slot: Slot) {
+  return asUser((uid) => addPollOption(meetingId, uid, date, slot));
+}
+
+export async function setVoteAction(meetingId: string, optionId: string, on: boolean) {
+  return asUser((uid) => setVote(meetingId, uid, optionId, on));
+}
+
+export async function closePollAction(meetingId: string) {
+  return asUser((uid) => closePollNow(meetingId, uid));
+}
+
+export async function changeConfirmedAction(meetingId: string, optionId: string) {
+  return asUser((uid) => changeConfirmed(meetingId, uid, optionId));
 }
