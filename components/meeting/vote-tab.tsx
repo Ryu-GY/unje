@@ -1,0 +1,192 @@
+"use client";
+
+import { pickWinner } from "@/lib/confirm";
+import { todaySeoul } from "@/lib/dates";
+import { dateLabel, SLOT_NAME, type MeetingView } from "@/lib/meeting-view";
+
+const SLOT_COLOR = { all_day: "text-[#C2410C]", am: "text-[#B7791F]", pm: "text-[#E8590C]" } as const;
+
+function daysBetween(from: string, to: string) {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+export function VoteTab({
+  meeting: m,
+  isHost,
+  demo,
+  viewAsHost,
+  onViewAsHost,
+  onToggleVote,
+  onClose,
+  onChangeConfirmed,
+  onReopen,
+}: {
+  meeting: MeetingView;
+  isHost: boolean;
+  demo: boolean;
+  viewAsHost: boolean;
+  onViewAsHost: (v: boolean) => void;
+  onToggleVote: (optionId: string) => void;
+  onClose: () => void;
+  onChangeConfirmed: (optionId: string) => void;
+  onReopen: () => void;
+}) {
+  const { poll, people } = m;
+  const open = poll.status === "open";
+  const n = people.length;
+  const counts = poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length }));
+  const leader = pickWinner(counts);
+  const voted = new Set(poll.options.flatMap((o) => o.voters));
+  const win = poll.confirmed ? poll.options.find((o) => o.id === poll.confirmed!.optionId) : undefined;
+  const left = daysBetween(todaySeoul(), poll.deadline);
+  const [, dm, dd] = poll.deadline.split("-").map(Number);
+
+  return (
+    <>
+      {demo && (
+        <div className="flex items-center gap-2 px-1 text-xs text-muted">
+          <span>데모 미리 보기</span>
+          {[false, true].map((host) => (
+            <button
+              key={String(host)}
+              onClick={() => onViewAsHost(host)}
+              aria-pressed={viewAsHost === host}
+              className={`h-7 rounded-full px-2.5 text-xs font-extrabold ${
+                viewAsHost === host ? "bg-ink text-cream" : "bg-white text-ink"
+              }`}
+            >
+              {host ? "주최자" : "참여자"}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {open ? (
+        <section className="flex flex-col gap-2 rounded-3xl bg-white px-4 py-3.5">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-peach px-2.5 py-[3px] text-xs font-extrabold text-deep">투표 중</span>
+            <span className="text-[13px] font-extrabold">
+              {dm}월 {dd}일 밤 12시에 마감
+            </span>
+            <span className="ml-auto font-display text-base text-[#C2410C]">
+              {left > 0 ? `D-${left}` : left === 0 ? "오늘 마감" : "마감 지남"}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="flex" aria-hidden="true">
+              {people.map((p) => (
+                <span
+                  key={p.id}
+                  title={p.name}
+                  className="-mr-[5px] inline-flex size-[22px] items-center justify-center rounded-full text-[10px] font-extrabold text-white shadow-[0_0_0_2px_#fff]"
+                  style={{ background: voted.has(p.id) ? p.color : "#E9DCCD" }}
+                >
+                  {p.name.charAt(0)}
+                </span>
+              ))}
+            </span>
+            <span className="ml-1.5 text-xs text-muted">
+              {voted.size === n ? "모두 투표했어요" : `${n - voted.size}명이 아직 안 골랐어요`}
+            </span>
+          </div>
+          <p className="text-xs leading-normal text-muted">
+            되는 날을 여러 개 골라도 돼요. 마감되면 가장 많이 고른 날로 정해져요.
+          </p>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-1.5 rounded-3xl bg-ink p-4 text-cream" aria-live="polite">
+          <span className="text-xs font-extrabold text-am">
+            {!win ? "투표가 끝났어요" : poll.confirmed?.changed ? "주최자가 날짜를 바꿨어요" : "투표로 정해졌어요"}
+          </span>
+          <span className="font-display text-[26px] leading-tight">
+            {win ? `${dateLabel(win.date)} ${SLOT_NAME[win.slot]}` : "정해진 날이 없어요"}
+          </span>
+          <span className="text-[13px] text-line">
+            {win ? `투표 ${win.voters.length}표 · 캘린더에 추가해 두세요` : "아무도 투표하지 않아서 날짜를 정하지 못했어요."}
+          </span>
+        </section>
+      )}
+
+      {poll.options.length === 0 ? (
+        <p className="rounded-3xl bg-white px-4 py-5 text-center text-sm text-muted">
+          아직 후보가 없어요. 달력에서 날짜를 눌러 후보에 넣어 보세요.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {poll.options.map((o) => {
+            const on = open ? o.voters.includes(m.meId) : win?.id === o.id;
+            const clickable = open || isHost;
+            return (
+              <li key={o.id}>
+                <button
+                  onClick={() => (open ? onToggleVote(o.id) : isHost && onChangeConfirmed(o.id))}
+                  disabled={!clickable}
+                  aria-pressed={on}
+                  className={`flex w-full items-center gap-3 rounded-[20px] px-3.5 py-3 text-left disabled:cursor-default ${
+                    on
+                      ? "bg-[#FFF1E6] shadow-[inset_0_0_0_2px_var(--color-ring)]"
+                      : "bg-white shadow-[inset_0_0_0_1px_var(--color-line)]"
+                  }`}
+                >
+                  <span
+                    className={`flex size-[26px] shrink-0 items-center justify-center ${open ? "rounded-[9px]" : "rounded-full"} ${
+                      on ? "bg-allday" : "bg-white shadow-[inset_0_0_0_2px_#E3D3C2]"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {on && (
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                    <span className="flex items-baseline gap-1.5">
+                      <span className="font-display text-lg">{dateLabel(o.date)}</span>
+                      <span className={`text-xs font-extrabold ${SLOT_COLOR[o.slot]}`}>{SLOT_NAME[o.slot]}</span>
+                      {open && leader?.id === o.id && (
+                        <span className="ml-auto rounded-full bg-peach px-2 py-0.5 text-[11px] font-extrabold text-deep">
+                          1등
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex h-2 overflow-hidden rounded bg-track" aria-hidden="true">
+                      <span
+                        className={`rounded ${on ? "bg-allday" : "bg-am"}`}
+                        style={{ width: `${(o.voters.length / n) * 100}%` }}
+                      />
+                    </span>
+                    <span className="text-xs text-muted">
+                      {o.voters.length
+                        ? o.voters.map((id) => people.find((p) => p.id === id)?.name).join(" · ")
+                        : "아직 아무도 안 골랐어요"}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="mt-auto flex flex-col gap-1.5">
+        {open && isHost && (
+          <button onClick={onClose} className="h-[52px] rounded-2xl bg-ink text-[15px] font-extrabold text-cream">
+            지금 마감하고 날짜 정하기
+          </button>
+        )}
+        {open && !isHost && (
+          <p className="text-center text-xs text-muted">고른 건 바로 저장돼요. 마감 전까지 언제든 바꿀 수 있어요.</p>
+        )}
+        {!open && isHost && (
+          <p className="text-center text-xs text-muted">다른 후보를 누르면 그 날로 바꿀 수 있어요. 바꾸면 모두에게 알려요.</p>
+        )}
+        {!open && demo && (
+          <button onClick={onReopen} className="h-12 rounded-2xl bg-white text-sm font-extrabold">
+            투표 다시 열기 (데모)
+          </button>
+        )}
+      </div>
+    </>
+  );
+}

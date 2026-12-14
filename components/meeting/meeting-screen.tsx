@@ -1,0 +1,195 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { Slot } from "@/lib/availability";
+import { pickWinner } from "@/lib/confirm";
+import type { MeetingView } from "@/lib/meeting-view";
+import { CalendarTab } from "./calendar-tab";
+import { MyScheduleTab } from "./my-schedule-tab";
+import { VoteTab } from "./vote-tab";
+
+type Tab = "calendar" | "mine" | "vote";
+const TABS: [Tab, string][] = [
+  ["calendar", "달력"],
+  ["mine", "내 일정"],
+  ["vote", "투표"],
+];
+
+/**
+ * 모임 화면. 지금은 받은 데이터를 화면 안에서만 바꾼다.
+ * DB를 붙이면 각 on... 함수가 서버 액션을 부르고, TanStack Query로 5초마다 다시 받는다.
+ */
+export function MeetingScreen({ initial, demo = false }: { initial: MeetingView; demo?: boolean }) {
+  const [m, setM] = useState(initial);
+  const [tab, setTab] = useState<Tab>("calendar");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [viewAsHost, setViewAsHost] = useState(false);
+  const isHost = demo ? viewAsHost : m.meId === m.hostId;
+
+  function saveMine(map: Record<string, Slot>) {
+    setM((cur) => ({ ...cur, availability: { ...cur.availability, [cur.meId]: map } }));
+  }
+
+  function toggleVote(optionId: string) {
+    setM((cur) => ({
+      ...cur,
+      poll: {
+        ...cur.poll,
+        options: cur.poll.options.map((o) =>
+          o.id !== optionId
+            ? o
+            : {
+                ...o,
+                voters: o.voters.includes(cur.meId)
+                  ? o.voters.filter((v) => v !== cur.meId)
+                  : [cur.meId, ...o.voters],
+              },
+        ),
+      },
+    }));
+  }
+
+  function addOption(date: string, slot: Slot) {
+    setM((cur) => ({
+      ...cur,
+      poll: {
+        ...cur.poll,
+        options: [...cur.poll.options, { id: `o${Date.now()}`, date, slot, voters: [] }],
+      },
+    }));
+    setTab("vote");
+  }
+
+  function closePoll() {
+    setM((cur) => {
+      const win = pickWinner(
+        cur.poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length })),
+      );
+      return {
+        ...cur,
+        poll: {
+          ...cur.poll,
+          status: win ? "confirmed" : "closed",
+          confirmed: win ? { optionId: win.id, changed: false } : null,
+        },
+      };
+    });
+  }
+
+  function changeConfirmed(optionId: string) {
+    setM((cur) => {
+      const auto = pickWinner(
+        cur.poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length })),
+      );
+      return {
+        ...cur,
+        poll: { ...cur.poll, status: "confirmed", confirmed: { optionId, changed: optionId !== auto?.id } },
+      };
+    });
+  }
+
+  function reopen() {
+    setM((cur) => ({ ...cur, poll: { ...cur.poll, status: "open", confirmed: null } }));
+  }
+
+  const [sy, sm, sd] = m.startDate.split("-").map(Number);
+  const [ey, em, ed] = m.endDate.split("-").map(Number);
+  const range = `${sy}년 ${sm}월 ${sd}일 ~ ${ey !== sy ? `${ey}년 ` : ""}${em}월 ${ed}일`;
+
+  return (
+    <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col gap-2.5 px-[18px] pt-[18px] pb-5">
+      <header className="flex items-start gap-2.5">
+        <Link
+          href="/"
+          aria-label="뒤로"
+          className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-white"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-[26px] leading-tight">{m.name}</h1>
+          <p className="mt-0.5 text-[13px] text-muted">
+            {range} · {m.people.length}명 참여
+          </p>
+        </div>
+        <button
+          aria-label="모임 메뉴"
+          className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-white"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="19" cy="12" r="2" />
+          </svg>
+        </button>
+      </header>
+
+      {tab === "calendar" && (
+        <ul className="-mr-[18px] flex gap-1 overflow-x-auto pr-[18px]" aria-label="참여자">
+          {m.people.map((p) => (
+            <li
+              key={p.id}
+              className="inline-flex shrink-0 items-center gap-[5px] rounded-full bg-white py-1 pr-[9px] pl-1 text-xs font-semibold"
+            >
+              <span
+                className="inline-flex size-5 items-center justify-center rounded-full text-[11px] text-white"
+                style={{ background: p.color }}
+              >
+                {p.name.charAt(0)}
+              </span>
+              {p.name}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div role="tablist" className="flex gap-1 rounded-2xl bg-sand p-1">
+        {TABS.map(([key, label]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`h-[38px] flex-1 rounded-xl text-sm ${
+              tab === key ? "bg-white font-extrabold text-ink" : "font-semibold text-muted"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "calendar" && (
+        <CalendarTab
+          meeting={m}
+          selected={selected}
+          onSelect={setSelected}
+          onAddOption={addOption}
+        />
+      )}
+      {tab === "mine" && (
+        <MyScheduleTab
+          meeting={m}
+          saved={m.availability[m.meId] ?? {}}
+          onSave={saveMine}
+        />
+      )}
+      {tab === "vote" && (
+        <VoteTab
+          meeting={m}
+          isHost={isHost}
+          demo={demo}
+          viewAsHost={viewAsHost}
+          onViewAsHost={setViewAsHost}
+          onToggleVote={toggleVote}
+          onClose={closePoll}
+          onChangeConfirmed={changeConfirmed}
+          onReopen={reopen}
+        />
+      )}
+    </main>
+  );
+}

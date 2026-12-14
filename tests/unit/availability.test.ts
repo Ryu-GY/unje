@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { applyBrush, countByDay, isEveryoneDay } from "@/lib/availability";
+import {
+  applyBrush,
+  availableFromBusy,
+  countByDay,
+  isEveryoneDay,
+  splitByDay,
+} from "@/lib/availability";
 
 describe("applyBrush", () => {
   it("빈 날에 칠하면 그 시간대가 된다", () => {
@@ -41,5 +47,29 @@ describe("모두 되는 날", () => {
   it("같은 시간대에 전원이 되어야 모두 되는 날이다", () => {
     expect(isEveryoneDay(counts.get("2027-01-10"), 2)).toBe(true);
     expect(isEveryoneDay(counts.get("2027-01-11"), 2)).toBe(false);
+  });
+});
+
+describe("안 되는 날 칠하기", () => {
+  it("안 칠한 날은 종일 가능이다", () => {
+    expect(availableFromBusy(null)).toBe("all_day");
+  });
+  it("오전이 안 되면 오후만 가능하다", () => {
+    expect(availableFromBusy("am")).toBe("pm");
+    expect(availableFromBusy("pm")).toBe("am");
+  });
+  it("종일 안 되면 가능한 때가 없다", () => {
+    expect(availableFromBusy("all_day")).toBeNull();
+  });
+});
+
+describe("splitByDay", () => {
+  it("오전만·오후만·종일을 따로 센다", () => {
+    const m = splitByDay([
+      { date: "2027-01-10", slot: "am" },
+      { date: "2027-01-10", slot: "all_day" },
+      { date: "2027-01-10", slot: "all_day" },
+    ]);
+    expect(m.get("2027-01-10")).toEqual({ amOnly: 1, pmOnly: 0, allDay: 2 });
   });
 });

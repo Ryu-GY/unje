@@ -51,3 +51,25 @@ export function isEveryoneDay(count: DayCount | undefined, participantCount: num
   if (!count || participantCount === 0) return false;
   return count.am === participantCount || count.pm === participantCount;
 }
+
+const FLIP: Record<Slot, Slot | null> = { all_day: null, am: "pm", pm: "am" };
+
+/** '안 되는 날 칠하기'로 칠한 값을 되는 시간대로 바꾼다. 안 칠한 날은 종일 가능. */
+export function availableFromBusy(busy: Slot | null): Slot | null {
+  return busy ? FLIP[busy] : "all_day";
+}
+
+export type DaySplit = { amOnly: number; pmOnly: number; allDay: number };
+
+/** 날짜별로 오전만·오후만·종일 인원을 따로 센다 (달력 칸의 막대 세 줄). */
+export function splitByDay(rows: { date: string; slot: Slot }[]): Map<string, DaySplit> {
+  const out = new Map<string, DaySplit>();
+  for (const { date, slot } of rows) {
+    const s = out.get(date) ?? { amOnly: 0, pmOnly: 0, allDay: 0 };
+    if (slot === "am") s.amOnly++;
+    else if (slot === "pm") s.pmOnly++;
+    else s.allDay++;
+    out.set(date, s);
+  }
+  return out;
+}

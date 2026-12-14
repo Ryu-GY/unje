@@ -1,26 +1,34 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* 언제됨 색: 크림 바탕, 갈색 글씨, 오전 버터 · 오후 복숭아 · 종일 산호 */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-cream: #fff6e5;
+  --color-ink: #3b2a1a;
+  --color-muted: #7a5c44;
+  --color-sand: #ffe7c7;
+  --color-soft: #fff3e6;
+  --color-peach: #ffe1cc;
+  --color-tint: #ffebdd;
+  --color-line: #f1e4d6;
+  --color-track: #f3e8dc;
+  --color-ring: #ff8a3d;
+  --color-deep: #9a3412;
+  --color-am: #ffc56e;
+  --color-pm: #ff8f5c;
+  --color-allday: #e8603c;
+  --color-sun: #a61e1e;
+  --color-sat: #14509e;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-gothic), system-ui, sans-serif;
+  --font-display: var(--font-jua), var(--font-gothic), sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+/* '안 됨' 빗금 */
+.hatch {
+  background: repeating-linear-gradient(135deg, #e6d8ca 0 2px, #f7efe6 2px 4px);
 }

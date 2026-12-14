@@ -1,17 +1,26 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { MeetingScreen } from "@/components/meeting/meeting-screen";
+import { demoMeeting } from "@/lib/demo";
 
-async function MeetingTitle({ params }: { params: Promise<{ id: string }> }) {
+async function Meeting({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return <h1 className="text-xl font-bold">모임 {id}</h1>;
+  // TODO: DB 연결 후 getMeetingView(id)로 바꾼다. 지금은 /m/demo만 데이터가 있다.
+  if (id === "demo") return <MeetingScreen initial={demoMeeting()} demo />;
+  return (
+    <main className="mx-auto w-full max-w-md p-6">
+      <h1 className="font-display text-2xl">모임 {id}</h1>
+      <p className="mt-2 text-sm text-muted">
+        아직 DB가 연결되지 않았어요. <Link className="underline" href="/m/demo">데모 모임</Link>에서 화면을 볼 수 있어요.
+      </p>
+    </main>
+  );
 }
 
 export default function MeetingPage({ params }: PageProps<"/m/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-md p-6">
-      <Suspense fallback={<div className="h-7 w-40 animate-pulse rounded bg-neutral-200" />}>
-        <MeetingTitle params={params} />
-      </Suspense>
-      {/* TODO: 달력 / 내 일정 / 투표 탭 (F-04 ~ F-09) */}
-    </main>
+    <Suspense fallback={<div className="mx-auto mt-6 h-8 w-48 animate-pulse rounded-xl bg-sand" />}>
+      <Meeting params={params} />
+    </Suspense>
   );
 }
