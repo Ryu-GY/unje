@@ -13,7 +13,13 @@ export function useShareLink(meetingId: string, name: string) {
       await navigator.share({ title: name, text: `「${name}」 언제 될지 같이 정해요`, url }).catch(() => {});
       return;
     }
-    await navigator.clipboard.writeText(url);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // 브라우저가 복사를 막으면 직접 복사할 수 있게 링크를 보여 준다
+      window.prompt("이 링크를 복사해서 보내 주세요", url);
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
