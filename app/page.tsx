@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { signIn } from "@/lib/auth";
 
 export default function Home() {
@@ -18,6 +19,9 @@ export default function Home() {
           카카오로 시작하기
         </button>
       </form>
+      <Link href="/privacy" className="text-center text-xs text-muted underline">
+        개인정보 처리방침
+      </Link>
     </main>
   );
 }
