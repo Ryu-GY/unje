@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, eachDay, todaySeoul, endOfNextMonth } from "@/lib/dates";
+import { addDays, eachDay, endOfNextMonth, monthBounds, nextMonths, todaySeoul } from "@/lib/dates";
 
 describe("dates", () => {
   it("월말과 연말을 넘긴다", () => {
@@ -23,5 +23,14 @@ describe("endOfNextMonth", () => {
     expect(endOfNextMonth("2027-01-31")).toBe("2027-02-28");
     expect(endOfNextMonth("2028-01-10")).toBe("2028-02-29");
     expect(endOfNextMonth("2027-07-01")).toBe("2027-08-31");
+  });
+});
+
+describe("monthBounds / nextMonths", () => {
+  it("달의 처음과 끝", () => {
+    expect(monthBounds("2027-02-10")).toEqual(["2027-02-01", "2027-02-28"]);
+  });
+  it("해를 넘겨 달을 센다", () => {
+    expect(nextMonths("2026-12-15", 3)).toEqual(["2026-12-01", "2027-01-01", "2027-02-01"]);
   });
 });

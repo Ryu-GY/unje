@@ -2,13 +2,29 @@
 
 import { useActionState, useState } from "react";
 import { createMeetingAction } from "@/app/actions";
-import { addDays, endOfNextMonth } from "@/lib/dates";
+import { eachDay, endOfNextMonth, monthBounds, nextMonths } from "@/lib/dates";
 import { DISPLAY_NAME_MAX, MAX_DAYS, NAME_MAX } from "@/lib/meeting-rules";
 
 export function CreateMeetingForm({ today, nickname }: { today: string; nickname: string }) {
   const [state, action, pending] = useActionState(createMeetingAction, undefined);
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(endOfNextMonth(today));
+  const months = nextMonths(today, 4);
+  const days = eachDay(start, end).length;
+
+  // 달 버튼: 고른 달이 기간의 시작보다 앞이거나 이미 여러 달이 골라져 있으면 그 달 하나로,
+  // 아니면 지금 시작 달부터 그 달까지로 넓힌다.
+  function pickMonth(first: string) {
+    const [, last] = monthBounds(first);
+    const from = first < today ? today : first;
+    const multi = start.slice(0, 7) !== end.slice(0, 7);
+    if (multi || first < `${start.slice(0, 7)}-01`) {
+      setStart(from);
+      setEnd(last);
+    } else {
+      setEnd(last);
+    }
+  }
 
   return (
     <form action={action} className="flex flex-col gap-3 rounded-3xl bg-white p-4">
@@ -24,6 +40,28 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
           className="h-12 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring"
         />
       </label>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">어느 달에 만날까요?</span>
+        <div className="flex gap-1.5" role="group" aria-label="달 고르기">
+          {months.map((first) => {
+            const [, last] = monthBounds(first);
+            const on = first <= end && last >= start;
+            return (
+              <button
+                key={first}
+                type="button"
+                aria-pressed={on}
+                onClick={() => pickMonth(first)}
+                className={`h-10 flex-1 rounded-xl text-sm font-extrabold ${on ? "bg-ink text-cream" : "bg-soft text-ink"}`}
+              >
+                {Number(first.slice(5, 7))}월
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted">한 달을 누르고 다른 달을 누르면 그 사이 달이 모두 들어가요. 날짜는 아래에서 더 고칠 수 있어요.</p>
+      </div>
 
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -48,7 +86,6 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
             name="endDate"
             required
             min={start}
-            max={addDays(start, MAX_DAYS - 1)}
             value={end}
             onChange={(e) => setEnd(e.target.value)}
             className="h-12 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring"
@@ -56,7 +93,11 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
         </label>
       </div>
       <p className="-mt-1 text-xs leading-relaxed text-muted">
-        기간은 최대 {MAX_DAYS}일까지 잡을 수 있어요. 모임은 종료일에서 30일이 지나면 자동으로 지워져요.
+        {days > MAX_DAYS ? (
+          <b className="text-[#C2410C]">지금 {days}일이에요. 기간은 최대 {MAX_DAYS}일까지예요. </b>
+        ) : (
+          <>지금 {days}일 · 기간은 최대 {MAX_DAYS}일까지 잡을 수 있어요. </>
+        )} 모임은 종료일에서 30일이 지나면 자동으로 지워져요.
       </p>
 
       <label className="flex flex-col gap-1 text-sm font-semibold">

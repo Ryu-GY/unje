@@ -30,3 +30,17 @@ export function endOfNextMonth(day: string): string {
   // UTC 기준 (y, m+1, 0일) = 다음 달 마지막 날. m은 1부터라 m+1이 다다음 달의 0일이 된다.
   return new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
 }
+
+/** 그 날이 속한 달의 첫날과 마지막 날. */
+export function monthBounds(day: string): [string, string] {
+  const [y, m] = day.split("-").map(Number);
+  const first = `${day.slice(0, 7)}-01`;
+  const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  return [first, last];
+}
+
+/** 이번 달부터 n개 달의 첫날 목록. 예: "2026-12-15", 3 → ["2026-12-01", "2027-01-01", "2027-02-01"] */
+export function nextMonths(day: string, n: number): string[] {
+  const [y, m] = day.split("-").map(Number);
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 10));
+}
