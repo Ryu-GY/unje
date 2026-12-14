@@ -127,7 +127,7 @@ export function MeetingScreen({
             {range} · {m.people.length}명 참여
           </p>
         </div>
-        {!demo && <MeetingMenu meetingId={m.id} name={m.name} isHost={m.meId === m.hostId} />}
+        {!demo && <MeetingMenu meetingId={m.id} isHost={m.meId === m.hostId} />}
       </header>
 
       {!demo && m.people.length === 1 && (
