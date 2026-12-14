@@ -2,13 +2,13 @@
 
 import { useActionState, useState } from "react";
 import { createMeetingAction } from "@/app/actions";
-import { addDays } from "@/lib/dates";
+import { addDays, endOfNextMonth } from "@/lib/dates";
 import { DISPLAY_NAME_MAX, MAX_DAYS, NAME_MAX } from "@/lib/meeting-rules";
 
 export function CreateMeetingForm({ today, nickname }: { today: string; nickname: string }) {
   const [state, action, pending] = useActionState(createMeetingAction, undefined);
   const [start, setStart] = useState(today);
-  const [end, setEnd] = useState(addDays(today, 13));
+  const [end, setEnd] = useState(endOfNextMonth(today));
 
   return (
     <form action={action} className="flex flex-col gap-3 rounded-3xl bg-white p-4">

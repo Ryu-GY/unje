@@ -23,3 +23,10 @@ export function eachDay(start: string, end: string): string[] {
   for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
   return days;
 }
+
+/** 다음 달의 마지막 날. 모임 기간 기본값(이번 달과 다음 달)에 쓴다. */
+export function endOfNextMonth(day: string): string {
+  const [y, m] = day.split("-").map(Number);
+  // UTC 기준 (y, m+1, 0일) = 다음 달 마지막 날. m은 1부터라 m+1이 다다음 달의 0일이 된다.
+  return new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
+}
