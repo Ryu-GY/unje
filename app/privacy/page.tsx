@@ -44,13 +44,24 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
-      <Section title="4. 처리를 맡기는 곳">
+      <Section title="4. 처리를 맡기는 곳과 국외 이전">
         <p>서비스를 운영하려고 아래 회사의 서버를 써요. 정보는 이 서버에 저장되고 처리돼요.</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
-          <li>베셀(Vercel Inc., 미국): 웹사이트 운영. 요청은 싱가포르 지역에서 처리해요.</li>
-          <li>네온(Neon Inc., 미국): 데이터베이스. 정보는 싱가포르 지역 서버에 저장해요.</li>
+          <li>
+            데이터브릭스(Databricks, Inc., 네온 데이터베이스 운영): 정보를 싱가포르 지역 서버에 저장해요. 문의:
+            privacy@databricks.com
+          </li>
+          <li>
+            베셀(Vercel Inc.): 웹사이트를 운영해요. 요청은 싱가포르 지역 서버에서 처리하고, 회사는 미국에 있어요.
+            문의: privacy@vercel.com
+          </li>
           <li>카카오: 로그인</li>
         </ul>
+        <p className="mt-2">
+          이전되는 정보는 1번의 정보 전부예요. 서비스를 쓸 때마다 암호화된 인터넷 연결로 보내지고, 3번의 보관 기간이
+          지나면 지워져요. 국외 이전을 원하지 않으면 서비스를 쓰지 않거나 카카오 연결을 끊으면 돼요. 이 경우 서비스를 쓸
+          수 없어요.
+        </p>
       </Section>
 
       <Section title="5. 이용자의 권리">
