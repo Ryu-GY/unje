@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteMeetingAction, leaveMeetingAction } from "@/app/actions";
+import { useShareLink } from "./share-button";
 
-/** 모임 화면 오른쪽 위 메뉴: 모임 삭제(방장) 또는 나가기(참여자). */
-export function MeetingMenu({ meetingId, isHost }: { meetingId: string; isHost: boolean }) {
+/** 모임 화면 오른쪽 위 메뉴: 초대 링크, 나가기(참여자), 모임 삭제(방장). */
+export function MeetingMenu({ meetingId, name, isHost }: { meetingId: string; name: string; isHost: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const { share, copied } = useShareLink(meetingId, name);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,11 +45,27 @@ export function MeetingMenu({ meetingId, isHost }: { meetingId: string; isHost: 
         </svg>
       </button>
 
+      {copied && (
+        <span className="absolute top-12 right-0 z-20 rounded-lg bg-ink px-2 py-1 text-xs whitespace-nowrap text-cream">
+          링크를 복사했어요
+        </span>
+      )}
+
       {open && (
         <div
           role="menu"
           className="absolute top-12 right-0 z-20 flex w-48 flex-col overflow-hidden rounded-2xl bg-white py-1 shadow-[0_8px_24px_rgba(59,42,26,0.18)]"
         >
+          <button
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              share();
+            }}
+            className="px-4 py-3 text-left text-sm font-semibold hover:bg-soft"
+          >
+            초대 링크 보내기
+          </button>
           <button
             role="menuitem"
             onClick={() => {
