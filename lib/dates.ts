@@ -1,0 +1,25 @@
+// 날짜는 "2027-01-15" 같은 문자열 그대로 다룬다. Date 객체로 바꾸면 시간대 때문에 하루씩 밀릴 수 있다.
+
+const seoulFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** 서울 기준 오늘 날짜. */
+export function todaySeoul(now: Date = new Date()): string {
+  return seoulFormatter.format(now);
+}
+
+export function addDays(day: string, n: number): string {
+  const t = Date.parse(`${day}T00:00:00Z`) + n * 86_400_000;
+  return new Date(t).toISOString().slice(0, 10);
+}
+
+/** start부터 end까지(둘 다 포함) 날짜 목록. */
+export function eachDay(start: string, end: string): string[] {
+  const days: string[] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+  return days;
+}
