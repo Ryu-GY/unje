@@ -32,6 +32,15 @@ export function VoteTab({
   onReopen: () => void;
 }) {
   const { poll, people } = m;
+  if (!poll) {
+    return (
+      <p className="rounded-3xl bg-white px-4 py-6 text-center text-sm leading-relaxed text-muted">
+        아직 투표가 열리지 않았어요.
+        <br />
+        방장이 후보 날짜와 마감일을 정하면 여기서 투표할 수 있어요.
+      </p>
+    );
+  }
   const open = poll.status === "open";
   const n = people.length;
   const counts = poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length }));

@@ -7,6 +7,7 @@ import { pickWinner } from "@/lib/confirm";
 import type { MeetingView } from "@/lib/meeting-view";
 import { CalendarTab } from "./calendar-tab";
 import { MyScheduleTab } from "./my-schedule-tab";
+import { ShareButton } from "./share-button";
 import { VoteTab } from "./vote-tab";
 
 type Tab = "calendar" | "mine" | "vote";
@@ -20,7 +21,15 @@ const TABS: [Tab, string][] = [
  * 모임 화면. 지금은 받은 데이터를 화면 안에서만 바꾼다.
  * DB를 붙이면 각 on... 함수가 서버 액션을 부르고, TanStack Query로 5초마다 다시 받는다.
  */
-export function MeetingScreen({ initial, demo = false }: { initial: MeetingView; demo?: boolean }) {
+export function MeetingScreen({
+  initial,
+  demo = false,
+  justCreated = false,
+}: {
+  initial: MeetingView;
+  demo?: boolean;
+  justCreated?: boolean;
+}) {
   const [m, setM] = useState(initial);
   const [tab, setTab] = useState<Tab>("calendar");
   const [selected, setSelected] = useState<string | null>(null);
@@ -32,7 +41,7 @@ export function MeetingScreen({ initial, demo = false }: { initial: MeetingView;
   }
 
   function toggleVote(optionId: string) {
-    setM((cur) => ({
+    setM((cur) => !cur.poll ? cur : ({
       ...cur,
       poll: {
         ...cur.poll,
@@ -51,7 +60,7 @@ export function MeetingScreen({ initial, demo = false }: { initial: MeetingView;
   }
 
   function addOption(date: string, slot: Slot) {
-    setM((cur) => ({
+    setM((cur) => !cur.poll ? cur : ({
       ...cur,
       poll: {
         ...cur.poll,
@@ -63,6 +72,7 @@ export function MeetingScreen({ initial, demo = false }: { initial: MeetingView;
 
   function closePoll() {
     setM((cur) => {
+      if (!cur.poll) return cur;
       const win = pickWinner(
         cur.poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length })),
       );
@@ -79,6 +89,7 @@ export function MeetingScreen({ initial, demo = false }: { initial: MeetingView;
 
   function changeConfirmed(optionId: string) {
     setM((cur) => {
+      if (!cur.poll) return cur;
       const auto = pickWinner(
         cur.poll.options.map((o) => ({ id: o.id, date: o.date, slot: o.slot, votes: o.voters.length })),
       );
@@ -90,7 +101,7 @@ export function MeetingScreen({ initial, demo = false }: { initial: MeetingView;
   }
 
   function reopen() {
-    setM((cur) => ({ ...cur, poll: { ...cur.poll, status: "open", confirmed: null } }));
+    setM((cur) => (!cur.poll ? cur : { ...cur, poll: { ...cur.poll, status: "open", confirmed: null } }));
   }
 
   const [sy, sm, sd] = m.startDate.split("-").map(Number);
@@ -115,17 +126,16 @@ export function MeetingScreen({ initial, demo = false }: { initial: MeetingView;
             {range} · {m.people.length}명 참여
           </p>
         </div>
-        <button
-          aria-label="모임 메뉴"
-          className="flex size-11 shrink-0 items-center justify-center rounded-[14px] bg-white"
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <circle cx="5" cy="12" r="2" />
-            <circle cx="12" cy="12" r="2" />
-            <circle cx="19" cy="12" r="2" />
-          </svg>
-        </button>
+        {!demo && <ShareButton meetingId={m.id} name={m.name} />}
       </header>
+
+      {!demo && (justCreated || m.people.length === 1) && (
+        <section className="flex flex-col gap-2 rounded-3xl bg-peach p-4">
+          <p className="font-display text-lg">모임을 만들었어요!</p>
+          <p className="text-sm text-[#6B4F3A]">친구들에게 링크를 보내면 카카오로 로그인하고 바로 들어와요.</p>
+          <ShareButton meetingId={m.id} name={m.name} big />
+        </section>
+      )}
 
       {tab === "calendar" && (
         <ul className="-mr-[18px] flex gap-1 overflow-x-auto pr-[18px]" aria-label="참여자">

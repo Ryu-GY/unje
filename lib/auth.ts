@@ -14,4 +14,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   }),
   providers: [Kakao],
   session: { strategy: "database" },
+  callbacks: {
+    // 기본 세션에는 사용자 id가 없어서 넣어 준다. 모임 참여자를 찾을 때 쓴다.
+    session({ session, user }) {
+      session.user.id = user.id;
+      return session;
+    },
+  },
 }));

@@ -1,0 +1,178 @@
+import "server-only";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import type { Slot } from "./availability";
+import { todaySeoul } from "./dates";
+import { getDb } from "./db";
+import { availability, meetings, participants, pollOptions, polls, votes } from "./db/schema";
+import { meetingId } from "./ids";
+import type { MeetingView } from "./meeting-view";
+import { checkDisplayName, checkMeetingInput, MAX_PEOPLE, pickColor } from "./meeting-rules";
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+/** 모임을 만들고 만든 사람을 방장으로 참여시킨다 (F-01). */
+export async function createMeeting(input: {
+  userId: string;
+  hostName: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+}): Promise<Result<string>> {
+  const error =
+    checkMeetingInput(input, todaySeoul()) ?? checkDisplayName(input.hostName, []);
+  if (error) return { ok: false, error };
+
+  const db = getDb();
+  const id = meetingId();
+  // neon-http는 batch를 한 트랜잭션으로 보낸다. 모임만 생기고 방장이 빠지는 일이 없다.
+  await db.batch([
+    db.insert(meetings).values({
+      id,
+      name: input.name.trim(),
+      startDate: input.startDate,
+      endDate: input.endDate,
+      hostUserId: input.userId,
+    }),
+    db.insert(participants).values({
+      meetingId: id,
+      userId: input.userId,
+      displayName: input.hostName.trim(),
+      color: pickColor([]),
+    }),
+  ]);
+  return { ok: true, value: id };
+}
+
+/** 참여 화면에 보여 줄 모임 정보. 없는 모임이면 null. */
+export async function getMeetingSummary(id: string) {
+  const db = getDb();
+  const [m] = await db.select().from(meetings).where(eq(meetings.id, id)).limit(1);
+  if (!m) return null;
+  const people = await db
+    .select({ userId: participants.userId, displayName: participants.displayName })
+    .from(participants)
+    .where(eq(participants.meetingId, id));
+  return { ...m, people };
+}
+
+/** 링크로 들어온 사람을 참여시킨다 (F-03). 이미 참여했으면 그대로 성공. */
+export async function joinMeeting(input: {
+  meetingId: string;
+  userId: string;
+  displayName: string;
+}): Promise<Result<null>> {
+  const db = getDb();
+  const people = await db
+    .select({ userId: participants.userId, displayName: participants.displayName, color: participants.color })
+    .from(participants)
+    .where(eq(participants.meetingId, input.meetingId));
+  if (people.some((p) => p.userId === input.userId)) return { ok: true, value: null };
+  if (people.length >= MAX_PEOPLE) return { ok: false, error: `이 모임은 이미 ${MAX_PEOPLE}명이 꽉 찼어요.` };
+
+  const error = checkDisplayName(
+    input.displayName,
+    people.map((p) => p.displayName),
+  );
+  if (error) return { ok: false, error };
+
+  try {
+    await db.insert(participants).values({
+      meetingId: input.meetingId,
+      userId: input.userId,
+      displayName: input.displayName.trim(),
+      color: pickColor(people.map((p) => p.color)),
+    });
+  } catch {
+    // 거의 동시에 같은 이름으로 들어온 경우 (모임 안 이름 중복 제약)
+    return { ok: false, error: "이 모임에 같은 이름이 있어요. 다른 이름으로 해 주세요." };
+  }
+  return { ok: true, value: null };
+}
+
+/** 내가 참여한 모임 목록, 최근 만든 순. */
+export async function listMyMeetings(userId: string) {
+  const db = getDb();
+  return db
+    .select({
+      id: meetings.id,
+      name: meetings.name,
+      startDate: meetings.startDate,
+      endDate: meetings.endDate,
+      confirmedDate: meetings.confirmedDate,
+      isHost: sql<boolean>`${meetings.hostUserId} = ${userId}`,
+    })
+    .from(participants)
+    .innerJoin(meetings, eq(participants.meetingId, meetings.id))
+    .where(eq(participants.userId, userId))
+    .orderBy(desc(meetings.createdAt));
+}
+
+/**
+ * 모임 화면 데이터. 참여자가 아니면 "not-member", 없는 모임이면 null.
+ * TODO(5단계): 마감이 지난 투표는 여기서 확정한다.
+ */
+export async function getMeetingView(id: string, userId: string): Promise<MeetingView | "not-member" | null> {
+  const db = getDb();
+  const [m] = await db.select().from(meetings).where(eq(meetings.id, id)).limit(1);
+  if (!m) return null;
+
+  const people = await db
+    .select()
+    .from(participants)
+    .where(eq(participants.meetingId, id))
+    .orderBy(asc(participants.joinedAt));
+  const me = people.find((p) => p.userId === userId);
+  if (!me) return "not-member";
+  const host = people.find((p) => p.userId === m.hostUserId);
+
+  const ids = people.map((p) => p.id);
+  const rows = await db.select().from(availability).where(inArray(availability.participantId, ids));
+  const byPerson: MeetingView["availability"] = Object.fromEntries(ids.map((pid) => [pid, {}]));
+  for (const r of rows) byPerson[r.participantId][r.date] = r.slot as Slot;
+
+  const [poll] = await db.select().from(polls).where(eq(polls.meetingId, id)).orderBy(desc(polls.deadline)).limit(1);
+  let pollView: MeetingView["poll"] = null;
+  if (poll) {
+    const options = await db.select().from(pollOptions).where(eq(pollOptions.pollId, poll.id));
+    const voteRows = options.length
+      ? await db.select().from(votes).where(inArray(votes.optionId, options.map((o) => o.id)))
+      : [];
+    const confirmed =
+      m.confirmedDate && m.confirmedSlot
+        ? options.find((o) => o.date === m.confirmedDate && o.slot === m.confirmedSlot)
+        : undefined;
+    pollView = {
+      status: poll.status,
+      deadline: poll.deadline.toISOString().slice(0, 10),
+      options: options.map((o) => ({
+        id: o.id,
+        date: o.date,
+        slot: o.slot as Slot,
+        voters: voteRows.filter((v) => v.optionId === o.id).map((v) => v.participantId),
+      })),
+      confirmed: confirmed ? { optionId: confirmed.id, changed: m.confirmedChanged } : null,
+    };
+  }
+
+  return {
+    id: m.id,
+    name: m.name,
+    startDate: m.startDate,
+    endDate: m.endDate,
+    meId: me.id,
+    hostId: host?.id ?? "",
+    people: people.map((p) => ({ id: p.id, name: p.displayName, color: p.color })),
+    availability: byPerson,
+    poll: pollView,
+  };
+}
+
+export async function isMember(meetingIdValue: string, userId: string) {
+  const db = getDb();
+  const [row] = await db
+    .select({ id: participants.id })
+    .from(participants)
+    .where(and(eq(participants.meetingId, meetingIdValue), eq(participants.userId, userId)))
+    .limit(1);
+  return !!row;
+}

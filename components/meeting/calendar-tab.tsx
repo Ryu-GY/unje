@@ -127,8 +127,9 @@ function DayDetail({
     const list = m.people.filter((p) => (m.availability[p.id]?.[date] ?? null) === want).map((p) => p.name);
     return list.length ? list.join(" · ") : "없어요";
   };
-  const already = m.poll.options.some((o) => o.date === date);
-  const canAdd = m.poll.status === "open" && !already;
+  const already = m.poll?.options.some((o) => o.date === date) ?? false;
+  const pollOpen = m.poll?.status === "open";
+  const canAdd = pollOpen && !already;
   const groups = [
     { label: "종일", dot: "bg-allday", text: split.allDay === n ? "모두 돼요" : names("all_day") },
     { label: "오전만", dot: "bg-am", text: names("am") },
@@ -160,7 +161,13 @@ function DayDetail({
         onClick={() => onAddOption(date, bestSlot(split))}
         className="h-[46px] rounded-2xl bg-ink text-[15px] font-extrabold text-cream disabled:bg-soft disabled:text-muted"
       >
-        {already ? "이미 투표 후보에 있어요" : m.poll.status !== "open" ? "투표가 끝났어요" : "이 날을 투표 후보에 넣기"}
+        {already
+          ? "이미 투표 후보에 있어요"
+          : !m.poll
+            ? "투표가 열리면 후보에 넣을 수 있어요"
+            : !pollOpen
+              ? "투표가 끝났어요"
+              : "이 날을 투표 후보에 넣기"}
       </button>
     </section>
   );

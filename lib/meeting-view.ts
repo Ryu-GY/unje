@@ -22,7 +22,8 @@ export type MeetingView = {
   people: Person[];
   /** 참여자 id → 날짜 → 되는 시간대 */
   availability: Record<string, Record<string, Slot>>;
-  poll: Poll;
+  /** 아직 투표를 연 적이 없으면 null */
+  poll: Poll | null;
 };
 
 export const SLOT_NAME: Record<Slot, string> = { am: "오전", pm: "오후", all_day: "종일" };

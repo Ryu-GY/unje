@@ -1,26 +1,46 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MeetingScreen } from "@/components/meeting/meeting-screen";
+import { auth } from "@/lib/auth";
 import { demoMeeting } from "@/lib/demo";
+import { getMeetingView } from "@/lib/meetings";
 
-async function Meeting({ params }: { params: Promise<{ id: string }> }) {
+async function Meeting({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { id } = await params;
-  // TODO: DB 연결 후 getMeetingView(id)로 바꾼다. 지금은 /m/demo만 데이터가 있다.
   if (id === "demo") return <MeetingScreen initial={demoMeeting()} demo />;
-  return (
-    <main className="mx-auto w-full max-w-md p-6">
-      <h1 className="font-display text-2xl">모임 {id}</h1>
-      <p className="mt-2 text-sm text-muted">
-        아직 DB가 연결되지 않았어요. <Link className="underline" href="/m/demo">데모 모임</Link>에서 화면을 볼 수 있어요.
-      </p>
-    </main>
-  );
+
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) redirect(`/m/${id}/join`);
+
+  const view = await getMeetingView(id, userId);
+  if (view === "not-member") redirect(`/m/${id}/join`);
+  if (!view) {
+    return (
+      <main className="mx-auto w-full max-w-[430px] p-6">
+        <h1 className="font-display text-2xl">모임을 찾을 수 없어요</h1>
+        <p className="mt-2 text-sm text-muted">링크가 잘못됐거나, 모임이 끝나서 지워졌을 수 있어요.</p>
+        <Link href="/" className="mt-4 inline-block text-sm underline">
+          언제됨 처음으로
+        </Link>
+      </main>
+    );
+  }
+  const { new: justCreated } = await searchParams;
+  return <MeetingScreen key={view.id} initial={view} justCreated={justCreated === "1"} />;
 }
 
-export default function MeetingPage({ params }: PageProps<"/m/[id]">) {
+export default function MeetingPage({ params, searchParams }: PageProps<"/m/[id]">) {
   return (
     <Suspense fallback={<div className="mx-auto mt-6 h-8 w-48 animate-pulse rounded-xl bg-sand" />}>
-      <Meeting params={params} />
+      <Meeting params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
