@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { saveAvailabilityAction } from "@/app/actions";
 import type { Slot } from "@/lib/availability";
 import { pickWinner } from "@/lib/confirm";
 import type { MeetingView } from "@/lib/meeting-view";
@@ -18,9 +20,12 @@ const TABS: [Tab, string][] = [
   ["vote", "투표"],
 ];
 
+/** 새로 받는 주기. 다른 참여자가 바꾼 내용이 이 안에 보인다 (F-04). */
+const REFRESH_MS = 5000;
+
 /**
- * 모임 화면. 지금은 받은 데이터를 화면 안에서만 바꾼다.
- * DB를 붙이면 각 on... 함수가 서버 액션을 부르고, TanStack Query로 5초마다 다시 받는다.
+ * 모임 화면. 내 일정은 서버에 저장하고, 화면이 보이는 동안 5초마다 서버에서 다시 받는다.
+ * 투표 관련 함수는 아직 화면 안에서만 바꾼다 (5단계에서 서버에 연결).
  */
 export function MeetingScreen({
   initial,
@@ -31,14 +36,39 @@ export function MeetingScreen({
   demo?: boolean;
   justCreated?: boolean;
 }) {
+  const router = useRouter();
   const [m, setM] = useState(initial);
+  // 서버에서 새 데이터가 오면 화면에 반영한다 (렌더 중에 이전 값과 비교하는 방식)
+  const [lastInitial, setLastInitial] = useState(initial);
+  if (initial !== lastInitial) {
+    setLastInitial(initial);
+    setM(initial);
+  }
+
+  useEffect(() => {
+    if (demo) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, REFRESH_MS);
+    return () => clearInterval(id);
+  }, [demo, router]);
   const [tab, setTab] = useState<Tab>("calendar");
   const [selected, setSelected] = useState<string | null>(null);
   const [viewAsHost, setViewAsHost] = useState(false);
   const isHost = demo ? viewAsHost : m.meId === m.hostId;
 
-  function saveMine(map: Record<string, Slot>) {
-    setM((cur) => ({ ...cur, availability: { ...cur.availability, [cur.meId]: map } }));
+  async function saveMine(map: Record<string, Slot>): Promise<string | null> {
+    if (!demo) {
+      const result = await saveAvailabilityAction(m.id, map);
+      if (result?.error) return result.error;
+    }
+    setM((cur) => ({
+      ...cur,
+      availability: { ...cur.availability, [cur.meId]: map },
+      people: cur.people.map((p) => (p.id === cur.meId ? { ...p, inputDone: true } : p)),
+    }));
+    if (!demo) router.refresh();
+    return null;
   }
 
   function toggleVote(optionId: string) {
@@ -138,12 +168,19 @@ export function MeetingScreen({
         </section>
       )}
 
+      {tab === "calendar" && m.people.some((p) => !p.inputDone) && (
+        <p className="text-xs text-muted">
+          아직 일정을 안 넣은 사람 <b className="text-ink">{m.people.filter((p) => !p.inputDone).length}명</b>
+        </p>
+      )}
       {tab === "calendar" && (
         <ul className="-mr-[18px] flex gap-1 overflow-x-auto pr-[18px]" aria-label="참여자">
           {m.people.map((p) => (
             <li
               key={p.id}
-              className="inline-flex shrink-0 items-center gap-[5px] rounded-full bg-white py-1 pr-[9px] pl-1 text-xs font-semibold"
+              className={`inline-flex shrink-0 items-center gap-[5px] rounded-full py-1 pr-[9px] pl-1 text-xs font-semibold ${
+                p.inputDone ? "bg-white" : "bg-transparent text-muted shadow-[inset_0_0_0_1px_var(--color-line)]"
+              }`}
             >
               <span
                 className="inline-flex size-5 items-center justify-center rounded-full text-[11px] text-white"
@@ -152,6 +189,7 @@ export function MeetingScreen({
                 {p.name.charAt(0)}
               </span>
               {p.name}
+              {!p.inputDone && <span className="font-normal">· 아직</span>}
             </li>
           ))}
         </ul>

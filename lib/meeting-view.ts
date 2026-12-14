@@ -1,7 +1,7 @@
 import type { Slot } from "./availability";
 
 /** 모임 화면 하나가 그리는 데 필요한 모든 것. DB 연결 뒤에도 이 모양으로 내려준다. */
-export type Person = { id: string; name: string; color: string };
+export type Person = { id: string; name: string; color: string; inputDone: boolean };
 
 export type PollOption = { id: string; date: string; slot: Slot; voters: string[] };
 

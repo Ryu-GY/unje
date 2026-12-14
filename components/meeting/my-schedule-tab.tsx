@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { applyBrush, availableFromBusy, covers, type Slot } from "@/lib/availability";
-import { eachDay } from "@/lib/dates";
+import { eachDay, todaySeoul } from "@/lib/dates";
 import { dateLabel, SLOT_NAME, type MeetingView } from "@/lib/meeting-view";
 import { dayNumberColor, MonthGrid } from "./month-grid";
 
@@ -32,8 +32,12 @@ export function MyScheduleTab({
 }: {
   meeting: MeetingView;
   saved: Marks;
-  onSave: (map: Marks) => void;
+  /** 저장에 실패하면 사용자에게 보여 줄 문장을, 성공하면 null을 돌려준다. */
+  onSave: (map: Marks) => Promise<string | null>;
 }) {
+  const today = todaySeoul();
+  const [saving, startSaving] = useTransition();
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("free");
   const [brush, setBrush] = useState<Slot>("all_day");
   const [draft, setDraft] = useState<Record<Mode, Marks>>({ free: saved, busy: {} });
@@ -46,6 +50,7 @@ export function MyScheduleTab({
   const count = Object.keys(marks).length;
 
   function paint(date: string) {
+    if (date < today) return;
     setDraft((d) => {
       const next = { ...d[mode] };
       const v = applyBrush(next[date] ?? null, brush);
@@ -57,25 +62,36 @@ export function MyScheduleTab({
 
   function fillAll() {
     if (busyMode) {
-      setDraft((d) => ({ ...d, busy: {} }));
+      setDraft((d) => ({
+        ...d,
+        busy: Object.fromEntries(Object.entries(d.busy).filter(([date]) => date < today)),
+      }));
       return;
     }
-    const all: Marks = {};
-    for (const date of eachDay(m.startDate, m.endDate)) all[date] = brush;
+    // 지난 날짜는 그대로 두고 오늘부터만 칠한다
+    const all: Marks = Object.fromEntries(Object.entries(marks).filter(([date]) => date < today));
+    for (const date of eachDay(m.startDate, m.endDate)) if (date >= today) all[date] = brush;
     setDraft((d) => ({ ...d, free: all }));
   }
 
   function save() {
     let result: Marks = marks;
     if (busyMode) {
-      result = {};
+      // 지난 날짜는 원래 저장된 대로 두고, 오늘부터만 안 되는 날을 뒤집어 넣는다
+      result = Object.fromEntries(Object.entries(saved).filter(([date]) => date < today));
       for (const date of eachDay(m.startDate, m.endDate)) {
+        if (date < today) continue;
         const ok = availableFromBusy(marks[date] ?? null);
         if (ok) result[date] = ok;
       }
     }
-    onSave(result);
-    setStored((s) => ({ ...s, [mode]: marks }));
+    const snapshot = marks;
+    setSaveError(null);
+    startSaving(async () => {
+      const error = await onSave(result);
+      if (error) setSaveError(error);
+      else setStored((s) => ({ ...s, [mode]: snapshot }));
+    });
   }
 
   function pickMode(next: Mode) {
@@ -168,11 +184,13 @@ export function MyScheduleTab({
           const ok = busyMode ? availableFromBusy(painted) : painted;
           const top = covers(ok, "am") ? "bg-am" : busyMode ? "hatch" : "";
           const bottom = covers(ok, "pm") ? "bg-pm" : busyMode ? "hatch" : "";
+          const past = date < today;
           return (
             <button
               onClick={() => paint(date)}
+              disabled={past}
               aria-label={`${dateLabel(date)}요일, ${ok ? `${SLOT_NAME[ok]} 됨` : "안 됨"}`}
-              className="relative flex h-11 w-full items-center justify-center overflow-hidden rounded-[14px] bg-white shadow-[inset_0_0_0_1px_var(--color-line)]"
+              className="relative flex h-11 w-full items-center justify-center overflow-hidden rounded-[14px] bg-white shadow-[inset_0_0_0_1px_var(--color-line)] disabled:opacity-40"
             >
               <span className={`absolute inset-x-0 top-0 h-1/2 ${top}`} />
               <span className={`absolute inset-x-0 bottom-0 h-1/2 ${bottom}`} />
@@ -184,16 +202,21 @@ export function MyScheduleTab({
         }}
       />
 
+      {saveError && (
+        <p role="alert" className="text-sm font-semibold text-[#C2410C]">
+          {saveError}
+        </p>
+      )}
       <div className="mt-auto flex gap-2">
         <button onClick={fillAll} className="h-[52px] flex-1 rounded-2xl bg-white text-sm font-extrabold">
           {busyMode ? "안 되는 날 모두 지우기" : `전부 ${FILL_NAME[brush]} 칠하기`}
         </button>
         <button
           onClick={save}
-          disabled={!dirty}
+          disabled={!dirty || saving}
           className="h-[52px] flex-1 rounded-2xl bg-ink text-[15px] font-extrabold text-cream disabled:bg-peach disabled:text-deep"
         >
-          {dirty ? "저장하기" : "저장됨"}
+          {saving ? "저장하는 중…" : dirty ? "저장하기" : "저장됨"}
         </button>
       </div>
 

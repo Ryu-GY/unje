@@ -161,7 +161,7 @@ export async function getMeetingView(id: string, userId: string): Promise<Meetin
     endDate: m.endDate,
     meId: me.id,
     hostId: host?.id ?? "",
-    people: people.map((p) => ({ id: p.id, name: p.displayName, color: p.color })),
+    people: people.map((p) => ({ id: p.id, name: p.displayName, color: p.color, inputDone: p.inputDone })),
     availability: byPerson,
     poll: pollView,
   };
@@ -195,5 +195,41 @@ export async function leaveMeeting(id: string, userId: string): Promise<Result<n
   if (!m) return { ok: false, error: "모임을 찾을 수 없어요." };
   if (m.host === userId) return { ok: false, error: "방장은 나갈 수 없어요. 모임을 지워 주세요." };
   await db.delete(participants).where(and(eq(participants.meetingId, id), eq(participants.userId, userId)));
+  return { ok: true, value: null };
+}
+
+/**
+ * 내 가능 일정을 통째로 바꾸고 입력 완료로 표시한다 (F-04).
+ * 기간 밖 날짜는 받지 않는다. 지난 날짜는 화면에서 못 바꾸므로 받은 그대로 둔다.
+ */
+export async function saveMyAvailability(
+  meetingIdValue: string,
+  userId: string,
+  marks: Record<string, Slot>,
+): Promise<Result<null>> {
+  const db = getDb();
+  const [row] = await db
+    .select({ pid: participants.id, start: meetings.startDate, end: meetings.endDate })
+    .from(participants)
+    .innerJoin(meetings, eq(participants.meetingId, meetings.id))
+    .where(and(eq(participants.meetingId, meetingIdValue), eq(participants.userId, userId)))
+    .limit(1);
+  if (!row) return { ok: false, error: "이 모임의 참여자가 아니에요." };
+
+  const SLOTS: Slot[] = ["am", "pm", "all_day"];
+  const entries = Object.entries(marks);
+  if (entries.some(([d, s]) => d < row.start || d > row.end || !SLOTS.includes(s))) {
+    return { ok: false, error: "모임 기간 밖의 날짜가 섞여 있어요. 새로 고친 뒤 다시 해 주세요." };
+  }
+
+  const del = db.delete(availability).where(eq(availability.participantId, row.pid));
+  const done = db.update(participants).set({ inputDone: true }).where(eq(participants.id, row.pid));
+  await (entries.length
+    ? db.batch([
+        del,
+        db.insert(availability).values(entries.map(([date, slot]) => ({ participantId: row.pid, date, slot }))),
+        done,
+      ])
+    : db.batch([del, done]));
   return { ok: true, value: null };
 }
