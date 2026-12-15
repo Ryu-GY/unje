@@ -162,6 +162,7 @@ async function HomeBody() {
 
       <PrivacyLink />
 
+      {mine.length > 0 && (
       <Link
         href="/new"
         aria-label="새 모임 만들기"
@@ -173,6 +174,7 @@ async function HomeBody() {
         </span>
         새 모임
       </Link>
+      )}
     </>
   );
 }
