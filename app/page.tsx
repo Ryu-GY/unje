@@ -117,15 +117,15 @@ async function HomeBody() {
               <ul className="flex flex-col overflow-hidden rounded-3xl bg-white">
                 {active.map((m) => (
                   <li key={m.id} className="border-b border-line last:border-b-0">
-                    <Link href={`/m/${m.id}`} className="flex items-center gap-3 px-4 py-3.5">
-                      <span className="min-w-0 flex-1">
+                    <Link href={`/m/${m.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-3.5">
+                      <span className="min-w-0 flex-1 basis-32">
                         <span className="block truncate font-display text-lg leading-tight">{m.name}</span>
                         <span className="text-xs text-muted">
                           {m.isHost ? "방장 · " : ""}
                           {m.people}명
                         </span>
                       </span>
-                      <span className="shrink-0 text-right text-xs font-semibold text-deep">
+                      <span className="ml-auto text-right text-xs font-semibold text-deep">
                         {m.confirmedDate
                           ? `${dateLabel(m.confirmedDate)} ${m.confirmedSlot ? SLOT_NAME[m.confirmedSlot] : ""} 확정`
                           : meetingStatus(m, today)}

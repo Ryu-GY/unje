@@ -68,11 +68,10 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
       </div>
 
       <details className="group rounded-xl bg-soft px-3 py-2.5">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
           <span>
-            <b>
-              {dateLabel(start)} ~ {dateLabel(end)}
-            </b>{" "}
+            <b className="whitespace-nowrap">{dateLabel(start)} ~</b>{" "}
+            <b className="whitespace-nowrap">{dateLabel(end)}</b>{" "}
             <span className="whitespace-nowrap text-muted">· {days}일</span>
           </span>
           <span className="shrink-0 text-xs font-semibold text-deep underline group-open:hidden">날짜 직접 고르기</span>
