@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   htmlLimitedBots:
     /kakaotalk-scrap|Kakao|[\w-]-Google|Google-[\w-]|Slurp|DuckDuckBot|yandex|bitlybot|facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|Yeti|applebot|Bingbot/i,
   partialPrefetching: true,
+  // 아이콘·미리보기 그림을 그릴 때 읽는 글꼴 파일을 서버에 같이 올린다
+  outputFileTracingIncludes: { "/*": ["./assets/**"] },
   turbopack: {
     rules: {
       "*.css": {

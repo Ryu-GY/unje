@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Gothic_A1, Jua } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -24,6 +24,8 @@ export const metadata: Metadata = {
     type: "website",
   },
 };
+
+export const viewport: Viewport = { themeColor: "#fff6e5" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
