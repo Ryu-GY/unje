@@ -32,3 +32,9 @@ body {
 .hatch {
   background: repeating-linear-gradient(135deg, #e6d8ca 0 2px, #f7efe6 2px 4px);
 }
+
+/* 한글은 기본으로 글자 하나하나에서 줄이 바뀐다. 좁은 화면·큰 글씨에서도 낱말째 넘어가게 한다. */
+body {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

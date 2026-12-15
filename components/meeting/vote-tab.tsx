@@ -109,17 +109,19 @@ export function VoteTab({
 
       {open ? (
         <section className="flex flex-col gap-2 rounded-3xl bg-white px-4 py-3.5">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-peach px-2.5 py-[3px] text-xs font-extrabold text-deep">투표 중</span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="shrink-0 rounded-full bg-peach px-2.5 py-[3px] text-xs font-extrabold whitespace-nowrap text-deep">
+              투표 중
+            </span>
             <span className="text-[13px] font-extrabold">
               {dm}월 {dd}일 밤 12시에 마감
             </span>
-            <span className="ml-auto font-display text-base text-[#C2410C]">
+            <span className="ml-auto font-display text-base whitespace-nowrap text-[#C2410C]">
               {left > 0 ? `D-${left}` : left === 0 ? "오늘 마감" : "마감 지남"}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="flex" aria-hidden="true">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="flex flex-wrap gap-y-1" aria-hidden="true">
               {people.map((p) => (
                 <span
                   key={p.id}
@@ -131,7 +133,7 @@ export function VoteTab({
                 </span>
               ))}
             </span>
-            <span className="ml-1.5 text-xs text-muted">
+            <span className="ml-1.5 text-xs whitespace-nowrap text-muted">
               {voted.size === n ? "모두 투표했어요" : `${n - voted.size}명이 아직 안 골랐어요`}
             </span>
           </div>
@@ -188,11 +190,11 @@ export function VoteTab({
                     )}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <span className="flex items-baseline gap-1.5">
-                      <span className="font-display text-lg">{dateLabel(o.date)}</span>
-                      <span className={`text-xs font-extrabold ${SLOT_COLOR[o.slot]}`}>{SLOT_NAME[o.slot]}</span>
+                    <span className="flex flex-wrap items-baseline gap-x-1.5">
+                      <span className="font-display text-lg whitespace-nowrap">{dateLabel(o.date)}</span>
+                      <span className={`text-xs font-extrabold whitespace-nowrap ${SLOT_COLOR[o.slot]}`}>{SLOT_NAME[o.slot]}</span>
                       {open && leader?.id === o.id && (
-                        <span className="ml-auto rounded-full bg-peach px-2 py-0.5 text-[11px] font-extrabold text-deep">
+                        <span className="ml-auto rounded-full bg-peach px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap text-deep">
                           1등
                         </span>
                       )}
