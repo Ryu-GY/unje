@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/m/[id]/join">): P
   if (!meeting) return { title: "언제됨" };
   const title = `「${meeting.name}」 언제 될지 같이 정해요`;
   const description = `${dateLabel(meeting.startDate)} ~ ${dateLabel(meeting.endDate)} 중에 되는 날을 칠하면, 겹치는 날 중에서 투표로 정해요.`;
-  return { title, description, openGraph: { title, description, siteName: "언제됨", locale: "ko_KR", type: "website" } };
+  return { title, description, openGraph: { title, description, siteName: "언제됨", locale: "ko_KR", type: "website", images: ["/opengraph-image"] } };
 }
 
 async function Invite({ params }: { params: Promise<{ id: string }> }) {

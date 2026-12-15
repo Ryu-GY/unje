@@ -4,7 +4,8 @@ import { join } from "node:path";
 
 export const BRAND = { cream: "#fff6e5", ink: "#3b2a1a", stamp: "#e8603c", muted: "#7a5c44" };
 
-/** 필요한 글자만 담은 주아 글꼴 (assets/jua-subset.ttf) */
+/** 필요한 글자만 담은 주아 글꼴 (assets/jua-subset.ttf).
+ *  담긴 글자: 됨언제친구들과되는날을같이칠하고투표로약속날짜를정해요,.  그림에 새 글자를 쓰면 글꼴도 다시 받아야 한다. */
 export async function juaFont() {
   const data = await readFile(join(process.cwd(), "assets/jua-subset.ttf"));
   return [{ name: "Jua", data, style: "normal" as const, weight: 400 as const }];
