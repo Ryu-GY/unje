@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { applyBrush, availableFromBusy, covers, type Slot } from "@/lib/availability";
 import { eachDay, todaySeoul } from "@/lib/dates";
 import { dateLabel, SLOT_NAME, type MeetingView } from "@/lib/meeting-view";
@@ -29,11 +29,14 @@ export function MyScheduleTab({
   meeting: m,
   saved,
   onSave,
+  onDirtyChange,
 }: {
   meeting: MeetingView;
   saved: Marks;
   /** 저장에 실패하면 사용자에게 보여 줄 문장을, 성공하면 null을 돌려준다. */
   onSave: (map: Marks) => Promise<string | null>;
+  /** 저장 안 한 내용이 있는지 알린다. 다른 탭으로 갈 때 경고하려고 쓴다. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const today = todaySeoul();
   const [saving, startSaving] = useTransition();
@@ -47,6 +50,9 @@ export function MyScheduleTab({
   const busyMode = mode === "busy";
   const marks = draft[mode];
   const dirty = !sameMarks(marks, stored[mode]);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const count = Object.keys(marks).length;
 
   function paint(date: string) {

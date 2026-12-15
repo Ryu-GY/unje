@@ -65,6 +65,15 @@ export function MeetingScreen({
   const [selected, setSelected] = useState<string | null>(null);
   const [viewAsHost, setViewAsHost] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [mineDirty, setMineDirty] = useState(false);
+  const [askTab, setAskTab] = useState<Tab | null>(null);
+
+  // 내 일정에 저장 안 한 내용이 있으면 다른 탭으로 가기 전에 묻는다
+  function pickTab(next: Tab) {
+    if (next === tab) return;
+    if (tab === "mine" && mineDirty) setAskTab(next);
+    else setTab(next);
+  }
 
   /** 화면에 먼저 반영하고 서버에 보낸다. 실패하면 오류를 띄우고 서버 데이터로 되돌린다. */
   async function run(optimistic: (cur: MeetingView) => MeetingView, send: () => Promise<{ error: string } | undefined>) {
@@ -92,6 +101,8 @@ export function MeetingScreen({
   }
 
   function toggleVote(optionId: string) {
+    // 서버에 아직 저장 중인 후보는 잠깐 기다린다
+    if (optionId.startsWith("tmp-")) return;
     const on = !m.poll?.options.find((o) => o.id === optionId)?.voters.includes(m.meId);
     run((cur) => !cur.poll ? cur : ({
       ...cur,
@@ -111,15 +122,22 @@ export function MeetingScreen({
     }), () => setVoteAction(m.id, optionId, on));
   }
 
-  function addOption(date: string, slot: Slot) {
-    run((cur) => !cur.poll ? cur : ({
-      ...cur,
-      poll: {
-        ...cur.poll,
-        options: [...cur.poll.options, { id: `o${Date.now()}`, date, slot, voters: [] }],
-      },
-    }), () => addPollOptionAction(m.id, date, slot));
+  async function addOption(date: string, slot: Slot) {
+    const tmp = `tmp-${Date.now()}`;
+    setActionError(null);
+    setM((cur) =>
+      !cur.poll ? cur : { ...cur, poll: { ...cur.poll, options: [...cur.poll.options, { id: tmp, date, slot, voters: [] }] } },
+    );
     setTab("vote");
+    const swap = (id: string) =>
+      setM((cur) =>
+        !cur.poll ? cur : { ...cur, poll: { ...cur.poll, options: cur.poll.options.map((o) => (o.id === tmp ? { ...o, id } : o)) } },
+      );
+    if (demo) return swap(`o${Date.now()}`);
+    const result = await addPollOptionAction(m.id, date, slot);
+    if ("error" in result) setActionError(result.error);
+    else swap(result.id);
+    router.refresh();
   }
 
   function closePoll() {
@@ -262,7 +280,7 @@ export function MeetingScreen({
             key={key}
             role="tab"
             aria-selected={tab === key}
-            onClick={() => setTab(key)}
+            onClick={() => pickTab(key)}
             className={`h-[38px] flex-1 rounded-xl text-sm ${
               tab === key ? "bg-white font-extrabold text-ink" : "font-semibold text-muted"
             }`}
@@ -286,6 +304,7 @@ export function MeetingScreen({
           meeting={m}
           saved={m.availability[m.meId] ?? {}}
           onSave={saveMine}
+          onDirtyChange={setMineDirty}
         />
       )}
       {tab === "vote" && (
@@ -301,6 +320,42 @@ export function MeetingScreen({
           onReopen={reopen}
           onOpenPoll={openPoll}
         />
+      )}
+      {askTab && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-[rgba(59,42,26,0.42)] p-6">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="leave-mine-title"
+            className="flex w-full max-w-[360px] flex-col gap-2.5 rounded-3xl bg-white px-5 pt-[22px] pb-4 shadow-[0_12px_32px_rgba(59,42,26,0.25)]"
+          >
+            <h2 id="leave-mine-title" className="font-display text-[21px]">
+              저장하지 않았어요
+            </h2>
+            <p className="text-sm leading-relaxed text-[#6B4F3A]">
+              내 일정에 칠한 내용이 아직 저장되지 않았어요. 다른 탭으로 가면 칠한 내용은 사라져요.
+            </p>
+            <div className="mt-1.5 flex gap-2">
+              <button
+                autoFocus
+                onClick={() => setAskTab(null)}
+                className="h-12 flex-1 rounded-[14px] bg-soft text-[15px] font-extrabold"
+              >
+                취소
+              </button>
+              <button
+                onClick={() => {
+                  setMineDirty(false);
+                  setTab(askTab);
+                  setAskTab(null);
+                }}
+                className="h-12 flex-1 rounded-[14px] bg-ink text-[15px] font-extrabold text-cream"
+              >
+                확인
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </main>
   );

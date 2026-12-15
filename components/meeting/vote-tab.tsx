@@ -82,7 +82,7 @@ export function VoteTab({
                 viewAsHost === host ? "bg-ink text-cream" : "bg-white text-ink"
               }`}
             >
-              {host ? "주최자" : "참여자"}
+              {host ? "방장" : "참여자"}
             </button>
           ))}
         </div>
@@ -123,13 +123,13 @@ export function VoteTab({
       ) : (
         <section className="flex flex-col gap-1.5 rounded-3xl bg-ink p-4 text-cream" aria-live="polite">
           <span className="text-xs font-extrabold text-am">
-            {!win ? "투표가 끝났어요" : poll.confirmed?.changed ? "주최자가 날짜를 바꿨어요" : "투표로 정해졌어요"}
+            {!win ? "투표가 끝났어요" : poll.confirmed?.changed ? "방장이 날짜를 바꿨어요" : "투표로 정해졌어요"}
           </span>
           <span className="font-display text-[26px] leading-tight">
             {win ? `${dateLabel(win.date)} ${SLOT_NAME[win.slot]}` : "정해진 날이 없어요"}
           </span>
           <span className="text-[13px] text-line">
-            {win ? `투표 ${win.voters.length}표 · 캘린더에 추가해 두세요` : "아무도 투표하지 않아서 날짜를 정하지 못했어요."}
+            {win ? `투표 ${win.voters.length}표 · 잊지 않게 일정에 적어 두세요` : "아무도 투표하지 않아서 날짜를 정하지 못했어요."}
           </span>
         </section>
       )}
@@ -142,7 +142,8 @@ export function VoteTab({
         <ul className="flex flex-col gap-2">
           {poll.options.map((o) => {
             const on = open ? o.voters.includes(m.meId) : win?.id === o.id;
-            const clickable = open || isHost;
+            const saving = o.id.startsWith("tmp-");
+            const clickable = !saving && (open || isHost);
             return (
               <li key={o.id}>
                 <button

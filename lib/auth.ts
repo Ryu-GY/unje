@@ -14,6 +14,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   }),
   providers: [Kakao],
   session: { strategy: "database" },
+  // 로그인 취소·실패 때 영어 기본 화면 대신 우리 화면으로 보낸다
+  pages: { signIn: "/login-error", error: "/login-error" },
   callbacks: {
     // 기본 세션에는 사용자 id가 없어서 넣어 준다. 모임 참여자를 찾을 때 쓴다.
     session({ session, user }) {

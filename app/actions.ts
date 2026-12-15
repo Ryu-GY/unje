@@ -87,8 +87,16 @@ export async function openPollAction(
   return asUser((uid) => openPoll(meetingId, uid, input));
 }
 
-export async function addPollOptionAction(meetingId: string, date: string, slot: Slot) {
-  return asUser((uid) => addPollOption(meetingId, uid, date, slot));
+/** 성공하면 새 후보 id를 돌려준다. 화면에 임시로 넣은 후보를 진짜 id로 바꿔야 바로 투표할 수 있다. */
+export async function addPollOptionAction(
+  meetingId: string,
+  date: string,
+  slot: Slot,
+): Promise<{ error: string } | { id: string }> {
+  const userId = (await auth())?.user?.id;
+  if (!userId) return { error: "로그인이 풀렸어요. 다시 로그인해 주세요." };
+  const r = await addPollOption(meetingId, userId, date, slot);
+  return r.ok ? { id: r.id } : { error: r.error };
 }
 
 export async function setVoteAction(meetingId: string, optionId: string, on: boolean) {

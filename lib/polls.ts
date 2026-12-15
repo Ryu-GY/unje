@@ -8,7 +8,7 @@ import { meetings, participants, pollOptions, polls, votes } from "./db/schema";
 import { checkOpenPoll, deadlineAt, MAX_OPTIONS } from "./poll-rules";
 
 type Result = { ok: true } | { ok: false; error: string };
-const fail = (error: string): Result => ({ ok: false, error });
+const fail = (error: string) => ({ ok: false as const, error });
 
 /** 모임과 내 참여자 id. 참여자가 아니면 null. */
 async function membership(meetingId: string, userId: string) {
@@ -119,7 +119,12 @@ export async function openPoll(
 }
 
 /** 진행 중인 투표에 후보 추가 (F-06 날짜 상세에서). 방장만. */
-export async function addPollOption(meetingId: string, userId: string, date: string, slot: Slot): Promise<Result> {
+export async function addPollOption(
+  meetingId: string,
+  userId: string,
+  date: string,
+  slot: Slot,
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const me = await membership(meetingId, userId);
   if (!me?.isHost) return fail("후보는 방장만 넣을 수 있어요.");
   if (date < me.start || date > me.end) return fail("모임 기간 밖의 날짜예요.");
@@ -129,8 +134,8 @@ export async function addPollOption(meetingId: string, userId: string, date: str
   const existing = await db.select().from(pollOptions).where(eq(pollOptions.pollId, poll.id));
   if (existing.length >= MAX_OPTIONS) return fail(`후보는 ${MAX_OPTIONS}개까지예요.`);
   if (existing.some((o) => o.date === date)) return fail("이미 후보에 있는 날짜예요.");
-  await db.insert(pollOptions).values({ pollId: poll.id, date, slot });
-  return { ok: true };
+  const [row] = await db.insert(pollOptions).values({ pollId: poll.id, date, slot }).returning({ id: pollOptions.id });
+  return { ok: true, id: row.id };
 }
 
 /** 후보 하나에 표를 넣거나 뺀다 (F-08). */
