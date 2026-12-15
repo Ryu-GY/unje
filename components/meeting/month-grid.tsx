@@ -45,7 +45,7 @@ export function MonthGrid({
             <h2 className="font-display text-[19px]">{mo.label}</h2>
             {i === 0 && aside}
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted" aria-hidden="true">
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted" aria-hidden="true">
             <span className="text-[#C92A2A]">일</span>
             <span>월</span>
             <span>화</span>

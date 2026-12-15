@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 
 export const metadata: Metadata = { title: "개인정보 처리방침 · 언제됨" };
 
@@ -7,11 +7,11 @@ const ISSUES = "https://github.com/Ryu-GY/unje/issues";
 
 export default function PrivacyPage() {
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-10 leading-relaxed">
-      <Link href="/" className="text-sm text-muted underline">
-        언제됨으로 돌아가기
-      </Link>
-      <h1 className="mt-4 font-display text-3xl">개인정보 처리방침</h1>
+    <main className="mx-auto w-full max-w-2xl px-[18px] pt-[18px] pb-10 leading-relaxed">
+      <header className="flex items-center gap-2.5">
+        <BackLink label="언제됨으로 돌아가기" />
+        <h1 className="font-display text-[24px]">개인정보 처리방침</h1>
+      </header>
       <p className="mt-2 text-sm text-muted">시행일: 2026년 12월 15일</p>
 
       <p className="mt-6">

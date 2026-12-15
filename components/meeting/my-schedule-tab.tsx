@@ -1,5 +1,6 @@
 "use client";
 
+import { useDismiss } from "@/lib/use-dismiss";
 import { useEffect, useState, useTransition } from "react";
 import { applyBrush, availableFromBusy, covers, type Slot } from "@/lib/availability";
 import { eachDay, todaySeoul } from "@/lib/dates";
@@ -46,6 +47,7 @@ export function MyScheduleTab({
   const [draft, setDraft] = useState<Record<Mode, Marks>>({ free: saved, busy: {} });
   const [stored, setStored] = useState<Record<Mode, Marks>>({ free: saved, busy: {} });
   const [asking, setAsking] = useState<Mode | null>(null);
+  useDismiss(asking !== null, () => setAsking(null));
 
   const busyMode = mode === "busy";
   const marks = draft[mode];
@@ -123,7 +125,7 @@ export function MyScheduleTab({
               role="radio"
               aria-checked={mode === key}
               onClick={() => pickMode(key)}
-              className={`h-8 flex-1 rounded-[10px] text-[13px] font-extrabold ${
+              className={`h-10 flex-1 rounded-[10px] text-[13px] font-extrabold ${
                 mode === key ? "bg-white text-ink shadow-[0_1px_3px_rgba(59,42,26,0.12)]" : "text-muted"
               }`}
             >
@@ -177,7 +179,7 @@ export function MyScheduleTab({
           </span>
         }
         footer={
-          <div className="flex justify-center gap-3 pt-0.5 text-[11px] text-muted">
+          <div className="flex justify-center gap-3 pt-0.5 text-xs text-muted">
             <span>위쪽 반 = 오전</span>
             <span>아래쪽 반 = 오후</span>
             <span className="inline-flex items-center gap-1">

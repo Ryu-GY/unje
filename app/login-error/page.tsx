@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { BackLink } from "@/components/back-link";
 import { KakaoButton } from "@/components/kakao-button";
 
 const MESSAGES: Record<string, string> = {
@@ -32,7 +33,7 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
         </p>
       </div>
       <KakaoButton redirectTo={back} />
-      <Link href={back} className="text-center text-sm text-muted underline">
+      <Link href={back} className="flex h-12 items-center justify-center rounded-[14px] bg-soft text-[15px] font-extrabold">
         돌아가기
       </Link>
     </section>
@@ -41,10 +42,11 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
 
 export default function LoginErrorPage({ searchParams }: PageProps<"/login-error">) {
   return (
-    <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col gap-4 px-[18px] pt-8 pb-6">
-      <Link href="/" className="font-display text-xl">
-        언제됨
-      </Link>
+    <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col gap-4 px-[18px] pt-[18px] pb-6">
+      <header className="flex items-center gap-2.5">
+        <BackLink label="처음 화면으로" />
+        <span className="font-display text-xl">언제됨</span>
+      </header>
       <Suspense fallback={<div className="h-48 animate-pulse rounded-3xl bg-sand" />}>
         <Body searchParams={searchParams} />
       </Suspense>

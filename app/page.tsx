@@ -57,11 +57,11 @@ async function HomeBody() {
       <header className="flex items-center justify-between">
         <h1 className="font-display text-[28px] leading-tight">언제됨</h1>
         <details className="relative">
-          <summary className="flex cursor-pointer list-none items-center gap-1 rounded-full bg-white px-3 py-1.5 text-sm font-semibold">
+          <summary className="flex h-11 cursor-pointer list-none items-center gap-1 rounded-full bg-white px-4 text-sm font-semibold">
             {user.name ?? "나"} <span aria-hidden="true">▾</span>
           </summary>
-          <form action={signOutAction} className="absolute top-10 right-0 z-10">
-            <button className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold whitespace-nowrap shadow-[0_8px_24px_rgba(59,42,26,0.18)]">
+          <form action={signOutAction} className="absolute top-12 right-0 z-10">
+            <button className="h-11 rounded-xl bg-white px-4 text-sm font-semibold whitespace-nowrap shadow-[0_8px_24px_rgba(59,42,26,0.18)]">
               로그아웃
             </button>
           </form>
@@ -101,7 +101,7 @@ async function HomeBody() {
                     </div>
                     <Link
                       href={t.href}
-                      className="flex h-11 items-center justify-center rounded-2xl bg-ink text-[15px] font-extrabold text-cream"
+                      className="flex h-12 items-center justify-center rounded-[14px] bg-ink text-[15px] font-extrabold text-cream"
                     >
                       {t.action}
                     </Link>

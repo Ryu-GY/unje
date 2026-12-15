@@ -38,3 +38,8 @@ body {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+
+/* 밝은 화면 전용: 어두운 모드 휴대폰에서도 색을 뒤집지 않고, 날짜 고르는 창도 밝게 */
+:root {
+  color-scheme: only light;
+}

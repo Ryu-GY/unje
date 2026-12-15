@@ -1,5 +1,6 @@
 "use client";
 
+import { useDismiss } from "@/lib/use-dismiss";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteMeetingAction, leaveMeetingAction } from "@/app/actions";
 import type { MeetingView } from "@/lib/meeting-view";
@@ -16,6 +17,8 @@ export function MeetingMenu({ meeting, isHost }: { meeting: MeetingView; isHost:
   const [pending, startTransition] = useTransition();
   const { share, copied } = useShareLink(meetingId, name);
   const box = useRef<HTMLDivElement>(null);
+  useDismiss(open, () => setOpen(false));
+  useDismiss(confirming, () => setConfirming(false));
 
   useEffect(() => {
     if (!open) return;

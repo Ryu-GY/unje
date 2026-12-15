@@ -1,5 +1,6 @@
 "use client";
 
+import { useDismiss } from "@/lib/use-dismiss";
 import { useState } from "react";
 import { pickWinner } from "@/lib/confirm";
 
@@ -8,7 +9,8 @@ import { OpenPollForm, type OpenPollInput } from "./open-poll-form";
 import { todaySeoul } from "@/lib/dates";
 import { dateLabel, SLOT_NAME, type MeetingView } from "@/lib/meeting-view";
 
-const SLOT_COLOR = { all_day: "text-[#C2410C]", am: "text-[#B7791F]", pm: "text-[#E8590C]" } as const;
+// 흰 바탕에서도 또렷하게(명암 4.5 이상) 칠 색보다 한 단계 진하게
+const SLOT_COLOR = { all_day: "text-sun", am: "text-[#8A5A00]", pm: "text-[#B4410C]" } as const;
 
 function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -40,6 +42,7 @@ export function VoteTab({
   const { poll, people } = m;
   const [opening, setOpening] = useState(false);
   const [askClose, setAskClose] = useState(false);
+  useDismiss(askClose, () => setAskClose(false));
   const anyInput = people.some((p) => p.inputDone);
   // 혼자이거나 아직 아무도 일정을 안 넣었으면 투표 양식 대신 할 일을 알려 준다
   if (isHost && !poll && (people.length < 2 || !anyInput)) {
@@ -97,7 +100,7 @@ export function VoteTab({
               key={String(host)}
               onClick={() => onViewAsHost(host)}
               aria-pressed={viewAsHost === host}
-              className={`h-7 rounded-full px-2.5 text-xs font-extrabold ${
+              className={`h-10 rounded-full px-3.5 text-xs font-extrabold ${
                 viewAsHost === host ? "bg-ink text-cream" : "bg-white text-ink"
               }`}
             >
@@ -126,8 +129,8 @@ export function VoteTab({
                 <span
                   key={p.id}
                   title={p.name}
-                  className="-mr-[5px] inline-flex size-[22px] items-center justify-center rounded-full text-[10px] font-extrabold text-white shadow-[0_0_0_2px_#fff]"
-                  style={{ background: voted.has(p.id) ? p.color : "#E9DCCD" }}
+                  className="-mr-[5px] inline-flex size-6 items-center justify-center rounded-full text-xs font-extrabold shadow-[0_0_0_2px_#fff]"
+                  style={voted.has(p.id) ? { background: p.color, color: "#fff" } : { background: "#EFE3D6", color: "#3b2a1a" }}
                 >
                   {p.name.charAt(0)}
                 </span>
@@ -194,7 +197,7 @@ export function VoteTab({
                       <span className="font-display text-lg whitespace-nowrap">{dateLabel(o.date)}</span>
                       <span className={`text-xs font-extrabold whitespace-nowrap ${SLOT_COLOR[o.slot]}`}>{SLOT_NAME[o.slot]}</span>
                       {open && leader?.id === o.id && (
-                        <span className="ml-auto rounded-full bg-peach px-2 py-0.5 text-[11px] font-extrabold whitespace-nowrap text-deep">
+                        <span className="ml-auto rounded-full bg-peach px-2 py-0.5 text-xs font-extrabold whitespace-nowrap text-deep">
                           1등
                         </span>
                       )}
@@ -269,12 +272,12 @@ export function VoteTab({
           <p className="text-center text-xs text-muted">다른 후보를 누르면 그 날로 바꿀 수 있어요. 바꾸면 “변경됨”으로 보여요.</p>
         )}
         {!open && isHost && !demo && (
-          <button onClick={() => setOpening(true)} className="h-12 rounded-2xl bg-white text-sm font-extrabold">
+          <button onClick={() => setOpening(true)} className="h-[52px] rounded-2xl bg-white text-[15px] font-extrabold">
             새 투표 열기
           </button>
         )}
         {!open && demo && (
-          <button onClick={onReopen} className="h-12 rounded-2xl bg-white text-sm font-extrabold">
+          <button onClick={onReopen} className="h-[52px] rounded-2xl bg-white text-[15px] font-extrabold">
             투표 다시 열기 (데모)
           </button>
         )}

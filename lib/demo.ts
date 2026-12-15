@@ -4,12 +4,12 @@ import type { MeetingView } from "./meeting-view";
 
 // DB 연결 전에 화면을 확인하는 데모 모임 (/m/demo). 디자인 시안과 같은 데이터.
 const PEOPLE = [
-  { id: "p0", name: "가영", color: "#E8590C", inputDone: true },
-  { id: "p1", name: "민준", color: "#1C7ED6", inputDone: true },
-  { id: "p2", name: "서연", color: "#2B8A3E", inputDone: true },
+  { id: "p0", name: "가영", color: "#C84D0A", inputDone: true },
+  { id: "p1", name: "민준", color: "#1A76C9", inputDone: true },
+  { id: "p2", name: "서연", color: "#29843C", inputDone: true },
   { id: "p3", name: "지호", color: "#AE3EC9", inputDone: true },
   { id: "p4", name: "하은", color: "#C2255C", inputDone: true },
-  { id: "p5", name: "도윤", color: "#0C8599", inputDone: true },
+  { id: "p5", name: "도윤", color: "#0C8093", inputDone: true },
   { id: "p6", name: "유나", color: "#5F3DC4", inputDone: true },
   { id: "p7", name: "수아", color: "#A0522D", inputDone: true },
 ];

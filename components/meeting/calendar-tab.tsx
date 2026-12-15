@@ -51,7 +51,7 @@ export function CalendarTab({
         start={m.startDate}
         end={m.endDate}
         aside={
-          <span className="inline-flex gap-2.5 text-[11px] text-muted">
+          <span className="inline-flex gap-2.5 text-xs text-muted">
             <Legend className="bg-am" label="오전" />
             <Legend className="bg-pm" label="오후" />
             <Legend className="bg-allday" label="종일" />

@@ -6,8 +6,10 @@ import { removeParticipantAction, updateMeetingAction } from "@/app/actions";
 import { addDays } from "@/lib/dates";
 import { MAX_DAYS, NAME_MAX } from "@/lib/meeting-rules";
 import type { MeetingView } from "@/lib/meeting-view";
+import { useDismiss } from "@/lib/use-dismiss";
 
 function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  useDismiss(true, onClose);
   return (
     <div
       className="fixed inset-0 z-30 flex items-center justify-center bg-[rgba(59,42,26,0.42)] p-6"

@@ -1,5 +1,6 @@
 "use client";
 
+import { releaseDismissEntry, useDismiss } from "@/lib/use-dismiss";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -69,6 +70,7 @@ export function MeetingScreen({
   const [actionError, setActionError] = useState<string | null>(null);
   const [mineDirty, setMineDirty] = useState(false);
   const [askTab, setAskTab] = useState<Tab | "home" | null>(null);
+  useDismiss(askTab !== null, () => setAskTab(null));
 
   // 저장 안 한 채로 새로고침하거나 창을 닫으면 브라우저가 묻게 한다
   useEffect(() => {
@@ -248,7 +250,7 @@ export function MeetingScreen({
             {dateLabel(confirmed.date)} {SLOT_NAME[confirmed.slot]}
           </span>
           {m.poll?.confirmed?.changed && (
-            <span className="ml-auto rounded-full bg-am px-2 py-0.5 text-[11px] font-extrabold text-ink">변경됨</span>
+            <span className="ml-auto rounded-full bg-am px-2 py-0.5 text-xs font-extrabold text-ink">변경됨</span>
           )}
         </section>
       )}
@@ -279,7 +281,7 @@ export function MeetingScreen({
               }`}
             >
               <span
-                className="inline-flex size-5 items-center justify-center rounded-full text-[11px] text-white"
+                className="inline-flex size-[22px] items-center justify-center rounded-full text-xs text-white"
                 style={{ background: p.color }}
               >
                 {p.name.charAt(0)}
@@ -298,7 +300,7 @@ export function MeetingScreen({
             role="tab"
             aria-selected={tab === key}
             onClick={() => pickTab(key)}
-            className={`h-[38px] flex-1 rounded-xl text-sm ${
+            className={`h-11 flex-1 rounded-xl text-sm ${
               tab === key ? "bg-white font-extrabold text-ink" : "font-semibold text-muted"
             }`}
           >
@@ -364,7 +366,10 @@ export function MeetingScreen({
                 onClick={() => {
                   setMineDirty(false);
                   setAskTab(null);
-                  if (askTab === "home") router.push("/");
+                  if (askTab === "home") {
+                    releaseDismissEntry();
+                    router.replace("/");
+                  }
                   else setTab(askTab);
                 }}
                 className="h-12 flex-1 rounded-[14px] bg-ink text-[15px] font-extrabold text-cream"

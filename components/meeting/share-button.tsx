@@ -31,7 +31,7 @@ export function useShareLink(meetingId: string, name: string) {
 export function ShareButton({ meetingId, name }: { meetingId: string; name: string }) {
   const { share, copied } = useShareLink(meetingId, name);
   return (
-    <button onClick={share} className="h-12 w-full rounded-2xl bg-ink text-[15px] font-extrabold text-cream">
+    <button onClick={share} className="h-12 w-full rounded-[14px] bg-ink text-[15px] font-extrabold text-cream">
       {copied ? "링크를 복사했어요" : "친구 초대 링크 보내기"}
     </button>
   );
