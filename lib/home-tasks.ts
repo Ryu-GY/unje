@@ -17,7 +17,7 @@ export type HomeMeeting = {
 export type HomeTask = {
   meetingId: string;
   name: string;
-  kind: "input" | "vote" | "open-poll";
+  kind: "input" | "vote" | "open-poll" | "invite";
   line: string;
   action: string;
   href: string;
@@ -53,6 +53,16 @@ export function homeTasks(list: HomeMeeting[], today: string): HomeTask[] {
         href: `/m/${m.id}?tab=mine`,
         order: 100,
       });
+    } else if (!m.openDeadline && m.isHost && m.people === 1) {
+      tasks.push({
+        meetingId: m.id,
+        name: m.name,
+        kind: "invite",
+        line: "아직 혼자예요. 친구들에게 링크를 보내 주세요",
+        action: "친구 초대하기",
+        href: `/m/${m.id}`,
+        order: 80,
+      });
     } else if (!m.openDeadline && m.isHost && !m.hasPoll && m.everyoneIn && m.people >= 2) {
       tasks.push({
         meetingId: m.id,
@@ -75,5 +85,6 @@ export function meetingStatus(m: HomeMeeting, today: string): string {
   if (m.confirmedDate) return "확정";
   if (m.endDate < today) return "끝남";
   if (m.openDeadline) return "투표 중";
+  if (m.people === 1) return "친구 초대 전";
   return m.everyoneIn ? "모두 입력함" : "일정 모으는 중";
 }

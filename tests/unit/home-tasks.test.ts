@@ -30,6 +30,10 @@ describe("homeTasks", () => {
   it("방장이고 모두 넣었으면 '투표 열기'", () => {
     expect(homeTasks([{ ...base, isHost: true, everyoneIn: true }], today)[0]).toMatchObject({ kind: "open-poll" });
   });
+  it("방장 혼자면 '친구 초대하기', 일정이 먼저", () => {
+    expect(homeTasks([{ ...base, isHost: true, people: 1, everyoneIn: true }], today)[0]).toMatchObject({ kind: "invite" });
+    expect(homeTasks([{ ...base, isHost: true, people: 1, inputDone: false }], today)[0]).toMatchObject({ kind: "input" });
+  });
   it("확정됐거나 끝난 모임은 할 일이 없다", () => {
     expect(homeTasks([{ ...base, inputDone: false, confirmedDate: "2027-01-05" }], today)).toEqual([]);
     expect(homeTasks([{ ...base, inputDone: false, endDate: "2026-12-01" }], today)).toEqual([]);
