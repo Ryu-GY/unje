@@ -97,19 +97,39 @@ export async function joinMeeting(input: {
 /** 내가 참여한 모임 목록, 최근 만든 순. */
 export async function listMyMeetings(userId: string) {
   const db = getDb();
-  return db
-    .select({
-      id: meetings.id,
-      name: meetings.name,
-      startDate: meetings.startDate,
-      endDate: meetings.endDate,
-      confirmedDate: meetings.confirmedDate,
-      isHost: sql<boolean>`${meetings.hostUserId} = ${userId}`,
-    })
-    .from(participants)
-    .innerJoin(meetings, eq(participants.meetingId, meetings.id))
-    .where(eq(participants.userId, userId))
-    .orderBy(desc(meetings.createdAt));
+  const query = () =>
+    db
+      .select({
+        id: meetings.id,
+        name: meetings.name,
+        startDate: meetings.startDate,
+        endDate: meetings.endDate,
+        confirmedDate: meetings.confirmedDate,
+        confirmedSlot: meetings.confirmedSlot,
+        isHost: sql<boolean>`${meetings.hostUserId} = ${userId}`,
+        inputDone: participants.inputDone,
+        people: sql<number>`(select count(*)::int from ${participants} p2 where p2.meeting_id = ${meetings.id})`,
+        openDeadline: sql<string | null>`(select min(${polls.deadline})::text from ${polls} where ${polls.meetingId} = ${meetings.id} and ${polls.status} = 'open')`,
+        everyoneIn: sql<boolean>`not exists (select 1 from ${participants} p3 where p3.meeting_id = ${meetings.id} and not p3.input_done)`,
+        hasPoll: sql<boolean>`exists (select 1 from ${polls} where ${polls.meetingId} = ${meetings.id})`,
+        voted: sql<boolean>`exists (select 1 from ${votes} v join ${pollOptions} o on o.id = v.option_id join ${polls} pl on pl.id = o.poll_id where pl.meeting_id = ${meetings.id} and pl.status = 'open' and v.participant_id = ${participants.id})`,
+      })
+      .from(participants)
+      .innerJoin(meetings, eq(participants.meetingId, meetings.id))
+      .where(eq(participants.userId, userId))
+      .orderBy(desc(meetings.createdAt));
+
+  let rows = await query();
+  // 마감이 지났는데 아직 안 닫힌 투표가 있으면 여기서 확정하고 다시 읽는다
+  const due = rows.filter((r) => r.openDeadline && new Date(r.openDeadline) <= new Date());
+  if (due.length) {
+    for (const r of due) await finalizeDuePolls(r.id);
+    rows = await query();
+  }
+  return rows.map((r) => ({
+    ...r,
+    openDeadline: r.openDeadline ? deadlineDate(new Date(r.openDeadline)) : null,
+  }));
 }
 
 /**

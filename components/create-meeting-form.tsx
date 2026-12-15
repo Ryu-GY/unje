@@ -28,8 +28,6 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
 
   return (
     <form action={action} className="flex flex-col gap-3 rounded-3xl bg-white p-4">
-      <h2 className="font-display text-xl">새 모임 만들기</h2>
-
       <label className="flex flex-col gap-1 text-sm font-semibold">
         모임 이름
         <input

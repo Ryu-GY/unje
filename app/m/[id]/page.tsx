@@ -33,8 +33,9 @@ async function Meeting({
       </main>
     );
   }
-  const { new: justCreated } = await searchParams;
-  return <MeetingScreen key={view.id} initial={view} justCreated={justCreated === "1"} />;
+  const { new: justCreated, tab } = await searchParams;
+  const initialTab = tab === "mine" || tab === "vote" ? tab : "calendar";
+  return <MeetingScreen key={view.id} initial={view} justCreated={justCreated === "1"} initialTab={initialTab} />;
 }
 
 export default function MeetingPage({ params, searchParams }: PageProps<"/m/[id]">) {

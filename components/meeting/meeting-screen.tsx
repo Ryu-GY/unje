@@ -40,10 +40,12 @@ export function MeetingScreen({
   initial,
   demo = false,
   justCreated = false,
+  initialTab = "calendar",
 }: {
   initial: MeetingView;
   demo?: boolean;
   justCreated?: boolean;
+  initialTab?: Tab;
 }) {
   const router = useRouter();
   const [m, setM] = useState(initial);
@@ -61,7 +63,7 @@ export function MeetingScreen({
     }, REFRESH_MS);
     return () => clearInterval(id);
   }, [demo, router]);
-  const [tab, setTab] = useState<Tab>("calendar");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [selected, setSelected] = useState<string | null>(null);
   const [viewAsHost, setViewAsHost] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
