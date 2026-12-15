@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { pickWinner } from "@/lib/confirm";
+
+const SLOT_RANK = { all_day: 0, am: 1, pm: 2 } as const;
 import { OpenPollForm, type OpenPollInput } from "./open-poll-form";
 import { todaySeoul } from "@/lib/dates";
 import { dateLabel, SLOT_NAME, type MeetingView } from "@/lib/meeting-view";
@@ -37,6 +39,7 @@ export function VoteTab({
 }) {
   const { poll, people } = m;
   const [opening, setOpening] = useState(false);
+  const [askClose, setAskClose] = useState(false);
   if (isHost && (!poll || opening)) {
     return (
       <OpenPollForm
@@ -140,7 +143,7 @@ export function VoteTab({
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {poll.options.map((o) => {
+          {[...poll.options].sort((a, b) => a.date.localeCompare(b.date) || SLOT_RANK[a.slot] - SLOT_RANK[b.slot]).map((o) => {
             const on = open ? o.voters.includes(m.meId) : win?.id === o.id;
             const saving = o.id.startsWith("tmp-");
             const clickable = !saving && (open || isHost);
@@ -199,9 +202,47 @@ export function VoteTab({
 
       <div className="mt-auto flex flex-col gap-1.5">
         {open && isHost && (
-          <button onClick={onClose} className="h-[52px] rounded-2xl bg-ink text-[15px] font-extrabold text-cream">
+          <button onClick={() => setAskClose(true)} className="h-[52px] rounded-2xl bg-ink text-[15px] font-extrabold text-cream">
             지금 마감하고 날짜 정하기
           </button>
+        )}
+        {askClose && (
+          <div className="fixed inset-0 z-30 flex items-center justify-center bg-[rgba(59,42,26,0.42)] p-6">
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="close-poll-title"
+              className="flex w-full max-w-[360px] flex-col gap-2.5 rounded-3xl bg-white px-5 pt-[22px] pb-4 shadow-[0_12px_32px_rgba(59,42,26,0.25)]"
+            >
+              <h2 id="close-poll-title" className="font-display text-[21px]">
+                지금 마감할까요?
+              </h2>
+              <p className="text-sm leading-relaxed text-[#6B4F3A]">
+                {leader
+                  ? `지금 1등인 ${dateLabel(leader.date)} ${SLOT_NAME[leader.slot]}로 정해져요.`
+                  : "아직 아무도 고르지 않아서 날짜를 정하지 못하고 끝나요."}{" "}
+                마감하면 더 이상 투표할 수 없어요.
+              </p>
+              <div className="mt-1.5 flex gap-2">
+                <button
+                  autoFocus
+                  onClick={() => setAskClose(false)}
+                  className="h-12 flex-1 rounded-[14px] bg-soft text-[15px] font-extrabold"
+                >
+                  취소
+                </button>
+                <button
+                  onClick={() => {
+                    setAskClose(false);
+                    onClose();
+                  }}
+                  className="h-12 flex-1 rounded-[14px] bg-ink text-[15px] font-extrabold text-cream"
+                >
+                  마감하기
+                </button>
+              </div>
+            </div>
+          </div>
         )}
         {open && !isHost && (
           <p className="text-center text-xs text-muted">고른 건 바로 저장돼요. 마감 전까지 언제든 바꿀 수 있어요.</p>

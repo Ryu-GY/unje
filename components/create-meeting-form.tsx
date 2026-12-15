@@ -9,6 +9,9 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
   const [state, action, pending] = useActionState(createMeetingAction, undefined);
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(endOfNextMonth(today));
+  // 오류가 나도 적은 이름이 지워지지 않게 직접 들고 있는다
+  const [name, setName] = useState("");
+  const [hostName, setHostName] = useState(nickname);
   const months = nextMonths(today, 4);
   const days = eachDay(start, end).length;
 
@@ -32,6 +35,8 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
         모임 이름
         <input
           name="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           required
           maxLength={NAME_MAX}
           placeholder="예: 신년회 언제 볼래?"
@@ -112,7 +117,8 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
           name="hostName"
           required
           maxLength={DISPLAY_NAME_MAX}
-          defaultValue={nickname}
+          value={hostName}
+          onChange={(e) => setHostName(e.target.value)}
           className="h-12 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring"
         />
       </label>
