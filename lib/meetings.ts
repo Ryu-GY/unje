@@ -1,14 +1,17 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import type { Slot } from "./availability";
-import { todaySeoul } from "./dates";
+import { addDays, todaySeoul } from "./dates";
 import { getDb } from "./db";
-import { availability, meetings, participants, pollOptions, polls, votes } from "./db/schema";
+import { accounts, availability, meetings, participants, pollOptions, polls, users, votes } from "./db/schema";
 import { meetingId } from "./ids";
 import type { MeetingView } from "./meeting-view";
 import { checkDisplayName, checkMeetingInput, MAX_PEOPLE, pickColor } from "./meeting-rules";
 import { deadlineDate } from "./poll-rules";
 import { finalizeDuePolls } from "./polls";
+
+/** 기간 종료일에서 이만큼 지나면 모임을 지운다 (기능정의서 정책). */
+export const RETENTION_DAYS = 30;
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -134,7 +137,10 @@ export async function getMeetingView(id: string, userId: string): Promise<Meetin
   const ids = people.map((p) => p.id);
   const rows = await db.select().from(availability).where(inArray(availability.participantId, ids));
   const byPerson: MeetingView["availability"] = Object.fromEntries(ids.map((pid) => [pid, {}]));
-  for (const r of rows) byPerson[r.participantId][r.date] = r.slot as Slot;
+  for (const r of rows) {
+    // 기간을 줄였을 때 밖으로 나간 일정은 숨긴다 (지우지는 않는다)
+    if (r.date >= m.startDate && r.date <= m.endDate) byPerson[r.participantId][r.date] = r.slot as Slot;
+  }
 
   // 열린 투표가 있으면 그것, 없으면 가장 최근에 닫힌 투표
   const [poll] = await db
@@ -234,7 +240,15 @@ export async function saveMyAvailability(
     return { ok: false, error: "모임 기간 밖의 날짜가 섞여 있어요. 새로 고친 뒤 다시 해 주세요." };
   }
 
-  const del = db.delete(availability).where(eq(availability.participantId, row.pid));
+  // 기간 밖에 숨어 있는 일정은 건드리지 않는다
+  const del = db
+    .delete(availability)
+    .where(
+      and(
+        eq(availability.participantId, row.pid),
+        sql`${availability.date} between ${row.start} and ${row.end}`,
+      ),
+    );
   const done = db.update(participants).set({ inputDone: true }).where(eq(participants.id, row.pid));
   await (entries.length
     ? db.batch([
@@ -243,5 +257,82 @@ export async function saveMyAvailability(
         done,
       ])
     : db.batch([del, done]));
+  return { ok: true, value: null };
+}
+
+/** 기간 끝나고 30일 지난 모임을 지운다 (보관 기간). 참여자·일정·투표는 외래 키로 함께 지워진다. */
+export async function deleteExpiredMeetings(today = todaySeoul()) {
+  const db = getDb();
+  const cutoff = addDays(today, -RETENTION_DAYS);
+  const gone = await db.delete(meetings).where(lt(meetings.endDate, cutoff)).returning({ id: meetings.id });
+  return gone.length;
+}
+
+/**
+ * 카카오 연결이 끊긴 사용자를 지운다. 그 사람이 방장인 모임도 함께 지운다 (방장 없는 모임이 남지 않게).
+ * 세션·계정·참여 기록은 외래 키로 함께 지워진다.
+ */
+export async function deleteKakaoUser(kakaoUserId: string) {
+  const db = getDb();
+  const [acc] = await db
+    .select({ userId: accounts.userId })
+    .from(accounts)
+    .where(and(eq(accounts.provider, "kakao"), eq(accounts.providerAccountId, kakaoUserId)))
+    .limit(1);
+  if (!acc) return false;
+  await db.batch([
+    db.delete(meetings).where(eq(meetings.hostUserId, acc.userId)),
+    db.delete(users).where(eq(users.id, acc.userId)),
+  ]);
+  return true;
+}
+
+/**
+ * 모임 이름·기간 고치기 (방장). 진행 중인 투표가 있으면 기간은 못 바꾼다.
+ * 새 기간 밖의 일정은 지우지 않고 숨긴다 (기간을 다시 넓히면 돌아온다).
+ */
+export async function updateMeeting(
+  id: string,
+  userId: string,
+  input: { name: string; startDate: string; endDate: string },
+): Promise<Result<null>> {
+  const db = getDb();
+  const [m] = await db.select().from(meetings).where(eq(meetings.id, id)).limit(1);
+  if (!m) return { ok: false, error: "모임을 찾을 수 없어요." };
+  if (m.hostUserId !== userId) return { ok: false, error: "방장만 모임을 고칠 수 있어요." };
+
+  const today = todaySeoul();
+  // 이미 지난 시작일은 그대로 두는 것까지 허용한다
+  const error = checkMeetingInput(input, m.startDate < today ? m.startDate : today);
+  if (error) return { ok: false, error };
+
+  const periodChanged = input.startDate !== m.startDate || input.endDate !== m.endDate;
+  if (periodChanged) {
+    const [open] = await db
+      .select({ id: polls.id })
+      .from(polls)
+      .where(and(eq(polls.meetingId, id), eq(polls.status, "open")))
+      .limit(1);
+    if (open) return { ok: false, error: "투표가 진행 중이라 기간은 바꿀 수 없어요. 투표가 끝난 뒤에 바꿔 주세요." };
+  }
+  await db
+    .update(meetings)
+    .set({ name: input.name.trim(), startDate: input.startDate, endDate: input.endDate })
+    .where(eq(meetings.id, id));
+  return { ok: true, value: null };
+}
+
+/** 참여자 내보내기 (방장). 그 사람의 일정과 투표도 함께 지워진다. 링크로 다시 들어올 수는 있다. */
+export async function removeParticipant(id: string, userId: string, participantId: string): Promise<Result<null>> {
+  const db = getDb();
+  const [m] = await db.select({ host: meetings.hostUserId }).from(meetings).where(eq(meetings.id, id)).limit(1);
+  if (!m || m.host !== userId) return { ok: false, error: "방장만 참여자를 내보낼 수 있어요." };
+  const gone = await db
+    .delete(participants)
+    .where(
+      and(eq(participants.id, participantId), eq(participants.meetingId, id), sql`${participants.userId} <> ${userId}`),
+    )
+    .returning({ id: participants.id });
+  if (gone.length === 0) return { ok: false, error: "내보낼 수 없는 사람이에요. 새로 고쳐 주세요." };
   return { ok: true, value: null };
 }

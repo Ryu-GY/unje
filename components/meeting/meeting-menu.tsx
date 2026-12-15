@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteMeetingAction, leaveMeetingAction } from "@/app/actions";
+import type { MeetingView } from "@/lib/meeting-view";
+import { EditMeetingDialog, RemovePeopleDialog } from "./host-dialogs";
 import { useShareLink } from "./share-button";
 
-/** 모임 화면 오른쪽 위 메뉴: 초대 링크, 나가기(참여자), 모임 삭제(방장). */
-export function MeetingMenu({ meetingId, name, isHost }: { meetingId: string; name: string; isHost: boolean }) {
+/** 모임 화면 오른쪽 위 메뉴: 초대 링크, 나가기(참여자) / 모임 고치기·참여자 내보내기·모임 삭제(방장). */
+export function MeetingMenu({ meeting, isHost }: { meeting: MeetingView; isHost: boolean }) {
+  const { id: meetingId, name } = meeting;
+  const [panel, setPanel] = useState<"edit" | "people" | null>(null);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +58,7 @@ export function MeetingMenu({ meetingId, name, isHost }: { meetingId: string; na
       {open && (
         <div
           role="menu"
-          className="absolute top-12 right-0 z-20 flex w-48 flex-col overflow-hidden rounded-2xl bg-white py-1 shadow-[0_8px_24px_rgba(59,42,26,0.18)]"
+          className="absolute top-12 right-0 z-20 flex w-56 flex-col overflow-hidden rounded-2xl bg-white py-1 shadow-[0_8px_24px_rgba(59,42,26,0.18)]"
         >
           <button
             role="menuitem"
@@ -66,6 +70,23 @@ export function MeetingMenu({ meetingId, name, isHost }: { meetingId: string; na
           >
             초대 링크 보내기
           </button>
+          {isHost &&
+            ([
+              ["edit", "모임 이름·기간 고치기"],
+              ["people", "참여자 내보내기"],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  setPanel(key);
+                }}
+                className="px-4 py-3 text-left text-sm font-semibold hover:bg-soft"
+              >
+                {label}
+              </button>
+            ))}
           <button
             role="menuitem"
             onClick={() => {
@@ -78,6 +99,9 @@ export function MeetingMenu({ meetingId, name, isHost }: { meetingId: string; na
           </button>
         </div>
       )}
+
+      {panel === "edit" && <EditMeetingDialog meeting={meeting} onClose={() => setPanel(null)} />}
+      {panel === "people" && <RemovePeopleDialog meeting={meeting} onClose={() => setPanel(null)} />}
 
       {confirming && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-[rgba(59,42,26,0.42)] p-6">

@@ -3,7 +3,15 @@
 import { redirect } from "next/navigation";
 import { auth, signIn, signOut } from "@/lib/auth";
 import type { Slot } from "@/lib/availability";
-import { createMeeting, deleteMeeting, joinMeeting, leaveMeeting, saveMyAvailability } from "@/lib/meetings";
+import {
+  createMeeting,
+  deleteMeeting,
+  joinMeeting,
+  leaveMeeting,
+  removeParticipant,
+  saveMyAvailability,
+  updateMeeting,
+} from "@/lib/meetings";
 import { addPollOption, changeConfirmed, closePollNow, openPoll, setVote } from "@/lib/polls";
 
 export type FormState = { error: string } | undefined;
@@ -93,4 +101,18 @@ export async function closePollAction(meetingId: string) {
 
 export async function changeConfirmedAction(meetingId: string, optionId: string) {
   return asUser((uid) => changeConfirmed(meetingId, uid, optionId));
+}
+
+export async function updateMeetingAction(meetingId: string, input: { name: string; startDate: string; endDate: string }) {
+  return asUser(async (uid) => {
+    const r = await updateMeeting(meetingId, uid, input);
+    return r.ok ? { ok: true } : r;
+  });
+}
+
+export async function removeParticipantAction(meetingId: string, participantId: string) {
+  return asUser(async (uid) => {
+    const r = await removeParticipant(meetingId, uid, participantId);
+    return r.ok ? { ok: true } : r;
+  });
 }

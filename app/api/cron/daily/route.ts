@@ -1,3 +1,4 @@
+import { deleteExpiredMeetings } from "@/lib/meetings";
 import { finalizeDuePolls } from "@/lib/polls";
 
 // 매일 서울 새벽 3시에 돈다 (vercel.json). 모임 화면을 열 때도 마감을 확인하므로, 여기서는 아무도 안 연 모임을 챙긴다.
@@ -6,6 +7,6 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
   const finalized = await finalizeDuePolls();
-  // TODO(6단계): 기간 끝나고 30일 지난 모임 삭제
-  return Response.json({ ok: true, finalized });
+  const deleted = await deleteExpiredMeetings();
+  return Response.json({ ok: true, finalized, deleted });
 }
