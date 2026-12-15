@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -7,6 +8,15 @@ import { auth } from "@/lib/auth";
 import { dateLabel } from "@/lib/meeting-view";
 import { defaultDisplayName, MAX_PEOPLE } from "@/lib/meeting-rules";
 import { getMeetingSummary } from "@/lib/meetings";
+
+export async function generateMetadata({ params }: PageProps<"/m/[id]/join">): Promise<Metadata> {
+  const { id } = await params;
+  const meeting = await getMeetingSummary(id);
+  if (!meeting) return { title: "언제됨" };
+  const title = `「${meeting.name}」 언제 될지 같이 정해요`;
+  const description = `${dateLabel(meeting.startDate)} ~ ${dateLabel(meeting.endDate)} 중에 되는 날을 칠하면, 겹치는 날 중에서 투표로 정해요.`;
+  return { title, description, openGraph: { title, description, siteName: "언제됨", locale: "ko_KR", type: "website" } };
+}
 
 async function Invite({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -41,6 +51,17 @@ async function Invite({ params }: { params: Promise<{ id: string }> }) {
           <span className="text-muted">({meeting.people.length}명 참여 중)</span>
         </p>
       </div>
+      <ol className="flex flex-col gap-1.5 rounded-2xl bg-soft px-4 py-3 text-sm leading-relaxed">
+        <li>
+          <b className="text-deep">1.</b> 달력에 내가 되는 날을 칠해요
+        </li>
+        <li>
+          <b className="text-deep">2.</b> 다 같이 되는 날 중에서 투표해요
+        </li>
+        <li>
+          <b className="text-deep">3.</b> 가장 많이 고른 날로 약속이 정해져요
+        </li>
+      </ol>
       {full ? (
         <p className="text-sm font-semibold text-[#C2410C]">이 모임은 이미 {MAX_PEOPLE}명이 꽉 찼어요.</p>
       ) : userId ? (

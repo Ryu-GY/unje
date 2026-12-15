@@ -13,8 +13,16 @@ const gothic = Gothic_A1({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://unjedoem.vercel.app"),
   title: "언제됨",
   description: "친구들과 되는 날을 같이 칠하고, 투표로 약속 날짜를 정해요.",
+  openGraph: {
+    title: "언제됨",
+    description: "친구들과 되는 날을 같이 칠하고, 투표로 약속 날짜를 정해요.",
+    siteName: "언제됨",
+    locale: "ko_KR",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

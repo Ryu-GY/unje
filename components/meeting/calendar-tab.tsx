@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { splitByDay, type DaySplit, type Slot } from "@/lib/availability";
 import { dateLabel, type MeetingView } from "@/lib/meeting-view";
 import { bestSlot } from "@/lib/poll-rules";
@@ -39,6 +39,11 @@ export function CalendarTab({
       ),
     [m.availability],
   );
+  // 날짜를 누르면 아래에 열리는 상세가 화면 밖에 있을 수 있어 보이는 곳까지 내려 준다
+  const detailRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selected) detailRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [selected]);
 
   return (
     <>
@@ -95,6 +100,7 @@ export function CalendarTab({
       />
 
       {selected ? (
+        <div ref={detailRef} className="scroll-mb-4">
         <DayDetail
           meeting={m}
           date={selected}
@@ -102,6 +108,7 @@ export function CalendarTab({
           onAddOption={onAddOption}
           isHost={isHost}
         />
+        </div>
       ) : (
         <p className="rounded-3xl bg-white px-4 py-5 text-center text-sm text-muted">
           날짜를 누르면 누가 언제 되는지 보여요.

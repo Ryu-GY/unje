@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { dateLabel } from "@/lib/meeting-view";
 import { createMeetingAction } from "@/app/actions";
 import { addDays, eachDay, endOfNextMonth, monthBounds, nextMonths } from "@/lib/dates";
 import { DISPLAY_NAME_MAX, MAX_DAYS, NAME_MAX } from "@/lib/meeting-rules";
@@ -63,10 +64,20 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
             );
           })}
         </div>
-        <p className="text-xs text-muted">한 달을 누르고 다른 달을 누르면 그 사이 달이 모두 들어가요. 날짜는 아래에서 더 고칠 수 있어요.</p>
+        <p className="text-xs text-muted">여러 달이면 첫 달과 마지막 달을 차례로 눌러요.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <details className="group rounded-xl bg-soft px-3 py-2.5">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm">
+          <span>
+            <b>
+              {dateLabel(start)} ~ {dateLabel(end)}
+            </b>{" "}
+            <span className="whitespace-nowrap text-muted">· {days}일</span>
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-deep underline group-open:hidden">날짜 직접 고르기</span>
+        </summary>
+      <div className="mt-2.5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           시작일
           <input
@@ -86,7 +97,7 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
                 setEnd(want < limit ? want : limit);
               }
             }}
-            className="h-12 min-w-0 rounded-xl bg-soft px-2.5 text-[15px] font-normal outline-none focus:ring-2 focus:ring-ring"
+            className="h-12 min-w-0 rounded-xl bg-white px-2.5 text-[15px] font-normal outline-none focus:ring-2 focus:ring-ring"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -99,15 +110,16 @@ export function CreateMeetingForm({ today, nickname }: { today: string; nickname
             max={addDays(start, MAX_DAYS - 1)}
             value={end}
             onChange={(e) => e.target.value && setEnd(e.target.value)}
-            className="h-12 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring"
+            className="h-12 min-w-0 rounded-xl bg-white px-2.5 text-[15px] font-normal outline-none focus:ring-2 focus:ring-ring"
           />
         </label>
       </div>
+      </details>
       <p className="-mt-1 text-xs leading-relaxed text-muted">
         {days > MAX_DAYS ? (
           <b className="text-[#C2410C]">지금 {days}일이에요. 기간은 최대 {MAX_DAYS}일까지예요. </b>
         ) : (
-          <>지금 {days}일 · 기간은 최대 {MAX_DAYS}일까지 잡을 수 있어요. </>
+          <>기간은 최대 {MAX_DAYS}일까지 잡을 수 있어요. </>
         )} 모임은 종료일에서 30일이 지나면 자동으로 지워져요.
       </p>
 

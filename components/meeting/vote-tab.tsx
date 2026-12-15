@@ -40,6 +40,22 @@ export function VoteTab({
   const { poll, people } = m;
   const [opening, setOpening] = useState(false);
   const [askClose, setAskClose] = useState(false);
+  const anyInput = people.some((p) => p.inputDone);
+  // 혼자이거나 아직 아무도 일정을 안 넣었으면 투표 양식 대신 할 일을 알려 준다
+  if (isHost && !poll && (people.length < 2 || !anyInput)) {
+    return (
+      <section className="flex flex-col gap-1.5 rounded-3xl bg-white px-4 py-6 text-center">
+        <p className="font-display text-lg">투표는 일정이 모인 뒤에 열어요</p>
+        <p className="text-sm leading-relaxed text-muted">
+          {people.length < 2
+            ? "먼저 친구들을 초대하고, 각자 되는 날을 칠하게 해 주세요."
+            : "아직 아무도 일정을 안 넣었어요. 내 일정부터 칠해 보세요."}
+          <br />
+          겹치는 날이 생기면 여기서 후보로 골라 투표를 열 수 있어요.
+        </p>
+      </section>
+    );
+  }
   if (isHost && (!poll || opening)) {
     return (
       <OpenPollForm

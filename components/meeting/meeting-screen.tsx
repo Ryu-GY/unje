@@ -208,7 +208,8 @@ export function MeetingScreen({
 
   const [sy, sm, sd] = m.startDate.split("-").map(Number);
   const [ey, em, ed] = m.endDate.split("-").map(Number);
-  const range = `${sy}년 ${sm}월 ${sd}일 ~ ${ey !== sy ? `${ey}년 ` : ""}${em}월 ${ed}일`;
+  const rangeStart = `${sy}년 ${sm}월 ${sd}일`;
+  const rangeEnd = `${ey !== sy ? `${ey}년 ` : ""}${em}월 ${ed}일`;
 
   return (
     <main className="mx-auto flex w-full max-w-[430px] flex-1 flex-col gap-2.5 px-[18px] pt-[18px] pb-5">
@@ -231,7 +232,10 @@ export function MeetingScreen({
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-[26px] leading-tight">{m.name}</h1>
           <p className="mt-0.5 text-[13px] text-muted">
-            {range} · {m.people.length}명 참여
+            {/* 좁은 화면에서도 숫자와 단위가 갈라지지 않게 덩어리째 줄바꿈 */}
+            <span className="whitespace-nowrap">{rangeStart} ~</span>{" "}
+            <span className="whitespace-nowrap">{rangeEnd}</span>{" "}
+            <span className="whitespace-nowrap">· {m.people.length}명 참여</span>
           </p>
         </div>
         {!demo && <MeetingMenu meeting={m} isHost={m.meId === m.hostId} />}
@@ -255,20 +259,17 @@ export function MeetingScreen({
         </p>
       )}
 
-      {!demo && m.people.length === 1 && (
+      {!demo && m.people.length === 1 && !confirmed && (
         <section className="flex flex-col gap-2 rounded-3xl bg-peach p-4">
           <p className="font-display text-lg">{justCreated ? "모임을 만들었어요!" : "아직 나 혼자예요"}</p>
-          <p className="text-sm text-[#6B4F3A]">친구들에게 링크를 보내면 카카오로 로그인하고 바로 들어와요.</p>
+          {justCreated && (
+            <p className="text-sm text-[#6B4F3A]">친구들에게 링크를 보내면 카카오로 로그인하고 바로 들어와요.</p>
+          )}
           <ShareButton meetingId={m.id} name={m.name} />
         </section>
       )}
 
-      {tab === "calendar" && m.people.some((p) => !p.inputDone) && (
-        <p className="text-xs text-muted">
-          아직 일정을 안 넣은 사람 <b className="text-ink">{m.people.filter((p) => !p.inputDone).length}명</b>
-        </p>
-      )}
-      {tab === "calendar" && (
+      {tab === "calendar" && m.people.length > 1 && (
         <ul className="-mr-[18px] flex gap-1 overflow-x-auto pr-[18px]" aria-label="참여자">
           {m.people.map((p) => (
             <li

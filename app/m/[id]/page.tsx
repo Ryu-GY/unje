@@ -34,7 +34,9 @@ async function Meeting({
     );
   }
   const { new: justCreated, tab } = await searchParams;
-  const initialTab = tab === "mine" || tab === "vote" ? tab : "calendar";
+  // 아직 내 일정을 안 넣었으면 할 일부터: '내 일정' 탭으로 연다
+  const meDone = view.people.find((p) => p.id === view.meId)?.inputDone ?? true;
+  const initialTab = tab === "mine" || tab === "vote" || tab === "calendar" ? tab : meDone ? "calendar" : "mine";
   return <MeetingScreen key={view.id} initial={view} justCreated={justCreated === "1"} initialTab={initialTab} />;
 }
 
