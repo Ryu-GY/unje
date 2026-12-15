@@ -89,7 +89,7 @@ export function CalendarTab({
               </span>
               <span className="flex flex-col gap-[3px]" aria-hidden="true">
                 {bars.map(([v, color], i) => (
-                  <span key={i} className="flex h-[5px] w-[30px] overflow-hidden rounded-[3px] bg-track">
+                  <span key={i} className="flex h-[5px] w-[min(30px,calc(100%-6px))] overflow-hidden rounded-[3px] bg-track">
                     <span className={`rounded-[3px] ${color}`} style={{ width: `${(v / Math.max(n, 1)) * 100}%` }} />
                   </span>
                 ))}

@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 // 열린 창·메뉴들. 맨 위(마지막)가 Esc·뒤로가기를 받는다.
-const stack: Array<{ close: () => void }> = [];
+const stack: Array<{ close: () => void; esc: boolean }> = [];
 let entryPushed = false; // 창 때문에 넣어 둔 방문 기록이 있는지
 let ignorePop = false; // 우리가 직접 history.back() 한 건 무시
 
@@ -21,7 +21,7 @@ function onPop() {
 function onKey(e: KeyboardEvent) {
   if (e.key !== "Escape") return;
   const top = stack.at(-1);
-  if (!top) return;
+  if (!top || !top.esc) return;
   e.preventDefault();
   top.close();
 }
@@ -43,7 +43,7 @@ export function releaseDismissEntry() {
  * 열려 있는 동안 Esc나 휴대폰 뒤로가기를 누르면 화면을 떠나지 않고 이 창(메뉴)만 닫는다.
  * 메뉴 → 창처럼 바로 이어서 열리면 방문 기록 하나를 같이 쓴다.
  */
-export function useDismiss(open: boolean, onClose: () => void) {
+export function useDismiss(open: boolean, onClose: () => void, { esc = true }: { esc?: boolean } = {}) {
   const cb = useRef(onClose);
   useLayoutEffect(() => {
     cb.current = onClose;
@@ -52,7 +52,7 @@ export function useDismiss(open: boolean, onClose: () => void) {
   useEffect(() => {
     if (!open) return;
     listen();
-    const item = { close: () => cb.current() };
+    const item = { close: () => cb.current(), esc };
     stack.push(item);
     if (!entryPushed) {
       window.history.pushState({ ...window.history.state, unjeDismiss: true }, "");
@@ -71,5 +71,5 @@ export function useDismiss(open: boolean, onClose: () => void) {
         }
       }, 0);
     };
-  }, [open]);
+  }, [open, esc]);
 }

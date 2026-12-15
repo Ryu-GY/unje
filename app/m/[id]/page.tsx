@@ -27,8 +27,11 @@ async function Meeting({
       <main className="mx-auto w-full max-w-[430px] p-6">
         <h1 className="font-display text-2xl">모임을 찾을 수 없어요</h1>
         <p className="mt-2 text-sm text-muted">링크가 잘못됐거나, 모임이 끝나서 지워졌을 수 있어요.</p>
-        <Link href="/" className="mt-4 inline-block text-sm underline">
-          언제됨 처음으로
+        <Link
+          href="/"
+          className="mt-4 flex h-12 items-center justify-center rounded-[14px] bg-ink text-[15px] font-extrabold text-cream"
+        >
+          처음 화면으로 가기
         </Link>
       </main>
     );

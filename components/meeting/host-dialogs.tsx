@@ -8,7 +8,15 @@ import { MAX_DAYS, NAME_MAX } from "@/lib/meeting-rules";
 import type { MeetingView } from "@/lib/meeting-view";
 import { useDismiss } from "@/lib/use-dismiss";
 
-function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+function Dialog({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
   useDismiss(true, onClose);
   return (
     <div
@@ -28,10 +36,17 @@ function Dialog({ title, children, onClose }: { title: string; children: ReactNo
   );
 }
 
-const input = "h-12 min-w-0 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring";
+const input =
+  "h-12 min-w-0 rounded-xl bg-soft px-3 text-base font-normal outline-none focus:ring-2 focus:ring-ring";
 
 /** 모임 이름·기간 고치기 (방장). */
-export function EditMeetingDialog({ meeting: m, onClose }: { meeting: MeetingView; onClose: () => void }) {
+export function EditMeetingDialog({
+  meeting: m,
+  onClose,
+}: {
+  meeting: MeetingView;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [name, setName] = useState(m.name);
   const [start, setStart] = useState(m.startDate);
@@ -43,7 +58,11 @@ export function EditMeetingDialog({ meeting: m, onClose }: { meeting: MeetingVie
   function save() {
     setError(null);
     startTransition(async () => {
-      const r = await updateMeetingAction(m.id, { name, startDate: start, endDate: end });
+      const r = await updateMeetingAction(m.id, {
+        name,
+        startDate: start,
+        endDate: end,
+      });
       if (r?.error) return setError(r.error);
       router.refresh();
       onClose();
@@ -54,7 +73,15 @@ export function EditMeetingDialog({ meeting: m, onClose }: { meeting: MeetingVie
     <Dialog title="모임 고치기" onClose={onClose}>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         모임 이름
-        <input value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} className={input} />
+        <input
+          value={name}
+          maxLength={NAME_MAX}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+          className={input}
+        />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -63,7 +90,11 @@ export function EditMeetingDialog({ meeting: m, onClose }: { meeting: MeetingVie
             type="date"
             value={start}
             disabled={pollOpen}
-            onChange={(e) => e.target.value && setStart(e.target.value)}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              setStart(e.target.value);
+              setError(null);
+            }}
             className={`${input} disabled:opacity-50`}
           />
         </label>
@@ -75,7 +106,11 @@ export function EditMeetingDialog({ meeting: m, onClose }: { meeting: MeetingVie
             min={start}
             max={addDays(start, MAX_DAYS - 1)}
             disabled={pollOpen}
-            onChange={(e) => e.target.value && setEnd(e.target.value)}
+            onChange={(e) => {
+              if (!e.target.value) return;
+              setEnd(e.target.value);
+              setError(null);
+            }}
             className={`${input} disabled:opacity-50`}
           />
         </label>
@@ -91,7 +126,10 @@ export function EditMeetingDialog({ meeting: m, onClose }: { meeting: MeetingVie
         </p>
       )}
       <div className="flex gap-2">
-        <button onClick={onClose} className="h-12 flex-1 rounded-[14px] bg-soft text-[15px] font-extrabold">
+        <button
+          onClick={onClose}
+          className="h-12 flex-1 rounded-[14px] bg-soft text-[15px] font-extrabold"
+        >
           취소
         </button>
         <button
@@ -107,7 +145,13 @@ export function EditMeetingDialog({ meeting: m, onClose }: { meeting: MeetingVie
 }
 
 /** 참여자 내보내기 (방장). 한 사람씩, 한 번 더 확인을 받는다. */
-export function RemovePeopleDialog({ meeting: m, onClose }: { meeting: MeetingView; onClose: () => void }) {
+export function RemovePeopleDialog({
+  meeting: m,
+  onClose,
+}: {
+  meeting: MeetingView;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [target, setTarget] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,13 +176,16 @@ export function RemovePeopleDialog({ meeting: m, onClose }: { meeting: MeetingVi
         <p className="text-sm text-muted">아직 다른 참여자가 없어요.</p>
       ) : who ? (
         <p className="text-sm leading-relaxed text-[#6B4F3A]">
-          <b className="text-ink">{who.name}</b> 님을 내보낼까요? 이 사람의 일정과 투표가 지워져요. 링크로 다시 들어올
-          수는 있어요.
+          <b className="text-ink">{who.name}</b> 님을 내보낼까요? 이 사람의
+          일정과 투표가 지워져요. 링크로 다시 들어올 수는 있어요.
         </p>
       ) : (
         <ul className="flex flex-col gap-1.5">
           {others.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 rounded-2xl bg-soft px-3 py-2">
+            <li
+              key={p.id}
+              className="flex items-center gap-2 rounded-2xl bg-soft px-3 py-2"
+            >
               <span
                 className="inline-flex size-6 items-center justify-center rounded-full text-xs text-white"
                 style={{ background: p.color }}

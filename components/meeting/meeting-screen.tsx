@@ -71,6 +71,8 @@ export function MeetingScreen({
   const [mineDirty, setMineDirty] = useState(false);
   const [askTab, setAskTab] = useState<Tab | "home" | null>(null);
   useDismiss(askTab !== null, () => setAskTab(null));
+  // 칠하고 저장 안 했을 때 휴대폰 뒤로가기를 누르면 바로 나가지 않고 확인 창을 띄운다.
+  useDismiss(tab === "mine" && mineDirty && askTab === null, () => setAskTab("home"), { esc: false });
 
   // 저장 안 한 채로 새로고침하거나 창을 닫으면 브라우저가 묻게 한다
   useEffect(() => {

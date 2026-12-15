@@ -43,6 +43,9 @@ export function VoteTab({
   const [opening, setOpening] = useState(false);
   const [askClose, setAskClose] = useState(false);
   useDismiss(askClose, () => setAskClose(false));
+  // 정해진 날짜를 바꾸려는 후보. 한 번 더 확인받는다.
+  const [askChange, setAskChange] = useState<{ id: string; date: string; slot: keyof typeof SLOT_NAME } | null>(null);
+  useDismiss(askChange !== null, () => setAskChange(null));
   const anyInput = people.some((p) => p.inputDone);
   // 혼자이거나 아직 아무도 일정을 안 넣었으면 투표 양식 대신 할 일을 알려 준다
   if (isHost && !poll && (people.length < 2 || !anyInput)) {
@@ -171,7 +174,10 @@ export function VoteTab({
             return (
               <li key={o.id}>
                 <button
-                  onClick={() => (open ? onToggleVote(o.id) : isHost && onChangeConfirmed(o.id))}
+                  onClick={() => {
+                    if (open) onToggleVote(o.id);
+                    else if (isHost && win?.id !== o.id) setAskChange({ id: o.id, date: o.date, slot: o.slot });
+                  }}
                   disabled={!clickable}
                   aria-pressed={on}
                   className={`flex w-full items-center gap-3 rounded-[20px] px-3.5 py-3 text-left disabled:cursor-default ${
@@ -260,6 +266,42 @@ export function VoteTab({
                   className="h-12 flex-1 rounded-[14px] bg-ink text-[15px] font-extrabold text-cream"
                 >
                   마감하기
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {askChange && (
+          <div className="fixed inset-0 z-30 flex items-center justify-center bg-[rgba(59,42,26,0.42)] p-6">
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="change-date-title"
+              className="flex w-full max-w-[360px] flex-col gap-2.5 rounded-3xl bg-white px-5 pt-[22px] pb-4 shadow-[0_12px_32px_rgba(59,42,26,0.25)]"
+            >
+              <h2 id="change-date-title" className="font-display text-[21px]">
+                약속 날짜를 바꿀까요?
+              </h2>
+              <p className="text-sm leading-relaxed text-[#6B4F3A]">
+                {dateLabel(askChange.date)} {SLOT_NAME[askChange.slot]}로 바뀌고, 모두에게 “변경됨”으로 보여요.
+              </p>
+              <div className="mt-1.5 flex gap-2">
+                <button
+                  autoFocus
+                  onClick={() => setAskChange(null)}
+                  className="h-12 flex-1 rounded-[14px] bg-soft text-[15px] font-extrabold"
+                >
+                  취소
+                </button>
+                <button
+                  onClick={() => {
+                    const id = askChange.id;
+                    setAskChange(null);
+                    onChangeConfirmed(id);
+                  }}
+                  className="h-12 flex-1 rounded-[14px] bg-ink text-[15px] font-extrabold text-cream"
+                >
+                  바꾸기
                 </button>
               </div>
             </div>
