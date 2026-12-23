@@ -38,16 +38,8 @@ async function openPollOf(meetingId: string) {
 }
 
 /** 표를 세어 확정하거나(표가 있으면) 확정 없이 닫는다. 이미 닫혔으면 아무것도 안 한다. */
-async function finalizePoll(pollId: string, meetingId: string) {
+async function finalizePoll(pollId: string) {
   const db = getDb();
-  // 동시에 두 번 불려도 한 번만 처리되도록, 열린 상태일 때만 닫는다
-  const closed = await db
-    .update(polls)
-    .set({ status: "closed", closedAt: new Date() })
-    .where(and(eq(polls.id, pollId), eq(polls.status, "open")))
-    .returning({ id: polls.id });
-  if (closed.length === 0) return;
-
   const options = await db.select().from(pollOptions).where(eq(pollOptions.pollId, pollId));
   const counts = options.length
     ? await db
@@ -64,21 +56,30 @@ async function finalizePoll(pollId: string, meetingId: string) {
       votes: counts.find((c) => c.optionId === o.id)?.n ?? 0,
     })),
   );
-  if (!win) return;
-  await db.batch([
-    db.update(polls).set({ status: "confirmed" }).where(eq(polls.id, pollId)),
-    db
-      .update(meetings)
-      .set({ confirmedDate: win.date, confirmedSlot: win.slot, confirmedChanged: false })
-      .where(eq(meetings.id, meetingId)),
-  ]);
+  // 열린 상태일 때만 닫는다. 동시에 두 번 불려도 한 번만 처리된다
+  const close = db
+    .update(polls)
+    .set({ status: win ? "confirmed" : "closed", closedAt: new Date() })
+    .where(and(eq(polls.id, pollId), eq(polls.status, "open")));
+  if (!win) {
+    await close;
+    return;
+  }
+  // 투표 마감과 날짜 확정을 SQL 한 문장으로 묶는다. 실패하면 둘 다 취소되어 다음에 다시 확정한다
+  const closed = db.$with("closed").as(close.returning({ meetingId: polls.meetingId }));
+  await db
+    .with(closed)
+    .update(meetings)
+    .set({ confirmedDate: win.date, confirmedSlot: win.slot, confirmedChanged: false })
+    .from(closed)
+    .where(eq(meetings.id, closed.meetingId));
 }
 
 /** 마감이 지난 열린 투표를 확정한다. meetingId를 주면 그 모임만 (모임 화면을 열 때), 없으면 전부 (크론). */
 export async function finalizeDuePolls(meetingId?: string) {
   const db = getDb();
   const due = await db
-    .select({ id: polls.id, meetingId: polls.meetingId })
+    .select({ id: polls.id })
     .from(polls)
     .where(
       and(
@@ -87,7 +88,7 @@ export async function finalizeDuePolls(meetingId?: string) {
         meetingId ? eq(polls.meetingId, meetingId) : undefined,
       ),
     );
-  for (const p of due) await finalizePoll(p.id, p.meetingId);
+  for (const p of due) await finalizePoll(p.id);
   return due.length;
 }
 
@@ -166,7 +167,7 @@ export async function closePollNow(meetingId: string, userId: string): Promise<R
   if (!me?.isHost) return fail("투표는 방장만 마감할 수 있어요.");
   const poll = await openPollOf(meetingId);
   if (!poll) return fail("진행 중인 투표가 없어요.");
-  await finalizePoll(poll.id, meetingId);
+  await finalizePoll(poll.id);
   return { ok: true };
 }
 
